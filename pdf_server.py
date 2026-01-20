@@ -1,12 +1,15 @@
-import os
-import sys
-from flask import Flask, request, send_file, jsonify
+from flask import Flask, request, send_file, jsonify, send_from_directory
 from flask_cors import CORS
 import fitz # PyMuPDF
 import io
 
 app = Flask(__name__)
 CORS(app)
+
+@app.route('/')
+def index():
+    # Serve the specific HTML file
+    return send_file('SUITE (2).html')
 
 def compress_pdf_vector(input_data, output_stream):
     """

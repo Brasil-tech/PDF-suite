@@ -3104,7 +3104,7 @@
             // 1. Upload e Processamento
             updateProgress("proCompress", 20, "Enviando arquivo para o servidor (aguarde)...");
 
-            const response = await fetch('http://localhost:5001/compress', {
+            const response = await fetch('/compress', {
               method: 'POST',
               body: formData
             });
@@ -3147,7 +3147,7 @@
       if (!icon) return; // Se elemento não existir ainda
 
       try {
-        const res = await fetch('http://localhost:5001/status');
+        const res = await fetch('/status');
         const data = await res.json();
 
         if (data.status === 'online') {

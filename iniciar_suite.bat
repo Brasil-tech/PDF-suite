@@ -14,7 +14,7 @@ start "PDF Server Agent" /min python pdf_server.py
 
 :: 3. Abrir Interface (Frontend)
 echo [3/3] Abrindo Interface Principal...
-start "" "SUITE (2).html"
+start "" "http://localhost:5001"
 
 echo.
 echo ==================================================
