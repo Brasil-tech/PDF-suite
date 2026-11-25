@@ -1,0 +1,18 @@
+# Byte-compiled / cache Python
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Ambientes virtuais
+.venv/
+venv/
+env/
+
+# Arquivos temporarios e testes locais
+compressed_output.pdf
+test.pdf
+*.tmp
+desktop.ini
+
+# Backup legado
+_legacy/

@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Juntar PDFs - PDF Suite Pro</title>
+
+    <link rel="stylesheet" href="../css/style.css">
+    <script src="../js/vendor/pdf-lib.min.js"></script>
+    <script src="../js/vendor/pdf.min.js"></script>
+    <script>
+        if (window.pdfjsLib) {
+            pdfjsLib.GlobalWorkerOptions.workerSrc = "../js/vendor/pdf.worker.min.js";
+        }
+    </script>
+
+    <style>
+        .merge-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin: 16px 0;
+            max-height: 380px;
+            overflow-y: auto;
+        }
+        .merge-item {
+            background: white;
+            padding: 12px 16px;
+            border: 1.5px solid #e2e8f0;
+            border-radius: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            cursor: grab;
+            transition: all 0.18s ease;
+            user-select: none;
+        }
+        .merge-item:hover {
+            border-color: var(--primary-light);
+            box-shadow: 0 4px 10px rgba(30, 64, 175, 0.08);
+        }
+        .merge-item.dragging {
+            opacity: 0.45;
+            border-style: dashed;
+            border-color: var(--primary);
+        }
+        .merge-item-left {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            overflow: hidden;
+        }
+        .drag-grip {
+            color: #94a3b8;
+            font-size: 18px;
+            cursor: grab;
+        }
+        .order-badge {
+            background: #eff6ff;
+            color: #1e40af;
+            font-weight: 800;
+            font-size: 12px;
+            width: 26px;
+            height: 26px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+        .merge-item-actions {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-shrink: 0;
+        }
+        .mini-icon-btn {
+            background: #f1f5f9 !important;
+            color: #334155 !important;
+            box-shadow: none !important;
+            padding: 6px 10px !important;
+            border-radius: 6px !important;
+            font-size: 13px !important;
+        }
+        .mini-icon-btn:hover:not(:disabled) {
+            background: #e2e8f0 !important;
+            transform: none !important;
+        }
+        .mini-icon-btn.remove {
+            background: #fee2e2 !important;
+            color: #b91c1c !important;
+        }
+        .mini-icon-btn.remove:hover {
+            background: #fecaca !important;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <div class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <button class="toggle-btn" onclick="toggleSidebar()" title="Menu">☰</button>
+                <h1>📄 PDF Suite Pro</h1>
+                <p>Ferramentas profissionais</p>
+            </div>
+            <nav class="sidebar-nav"></nav>
+        </div>
+
+        <div class="content-area">
+            <div class="content-breadcrumb">
+                📄 Juntar e Mesclar Múltiplos PDFs (Híbrido Offline)
+            </div>
+
+            <div style="margin-top: 30px;">
+                <div class="card" id="merge">
+                    <div class="tool-header">
+                        <h2>📄 Juntar PDFs</h2>
+                        <p>Adicione quantos arquivos PDF desejar, arraste para definir a ordem exata e una em um só documento com sumário automático.</p>
+                    </div>
+
+                    <input id="mergeInput" type="file" accept=".pdf" multiple style="display:none;" />
+                    <div class="suite-dropzone" id="mergeDropzone">
+                        <div class="suite-dropzone-icon">📚</div>
+                        <h3>Arraste múltiplos PDFs aqui ou clique para adicionar</h3>
+                        <p>Você pode adicionar arquivos de pastas diferentes em etapas seguidas</p>
+                        <span class="browse-pill">Adicionar Arquivos PDF</span>
+                    </div>
+
+                    <div id="mergeFileListWrap" style="display:none;">
+                        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+                            <div style="font-size:14px; font-weight:700; color:#334155;">
+                                Arquivos na fila (<span id="mergeTotalCount">0</span>) — <span style="font-weight:500; color:#64748b;">arraste os itens ou use ↑ ↓ para reordenar</span>
+                            </div>
+                            <button id="mergeClearBtn" type="button" class="secondary" style="padding:7px 14px; font-size:12.5px;">Limpar Lista</button>
+                        </div>
+
+                        <div class="merge-list" id="mergeFiles"></div>
+                    </div>
+
+                    <div class="controls">
+                        <button id="mergeBtn" class="action-btn-full" disabled>📄 Juntar PDFs na Ordem Acima</button>
+                    </div>
+
+                    <div class="progress-wrap" style="display:none" id="mergeProgress">
+                        <div class="progress"><span id="mergeProgressBar"></span></div>
+                        <div class="status" id="mergeStatus"></div>
+                    </div>
+
+                    <div class="download-links" id="mergeDownload"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="../js/shared.js"></script>
+    <script>
+        let mergeEntries = []; // [{ id, file, pages }]
+        let nextEntryId = 1;
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const fileInput = document.getElementById('mergeInput');
+            const dropzone = document.getElementById('mergeDropzone');
+            const mergeBtn = document.getElementById('mergeBtn');
+            const clearBtn = document.getElementById('mergeClearBtn');
+            const listEl = document.getElementById('mergeFiles');
+
+            bindDropzone(dropzone, fileInput, async (files) => {
+                await addFilesToMerge(files);
+                fileInput.value = '';
+            });
+
+            clearBtn.addEventListener('click', () => {
+                mergeEntries = [];
+                renderMergeList();
+                document.getElementById('mergeDownload').textContent = '';
+                document.getElementById('mergeProgress').style.display = 'none';
+            });
+
+            mergeBtn.addEventListener('click', executeMerge);
+            setupListReorderDrag(listEl);
+        });
+
+        async function addFilesToMerge(files) {
+            let added = 0;
+            for (const file of files) {
+                if (!file.name.toLowerCase().endsWith('.pdf')) continue;
+                const entry = { id: nextEntryId++, file, pages: null };
+                mergeEntries.push(entry);
+                added++;
+
+                // Conta páginas em background sem travar a UI
+                if (file.size < 120 * 1024 * 1024 && window.pdfjsLib) {
+                    file.arrayBuffer().then(buf => pdfjsLib.getDocument({ data: buf }).promise).then(doc => {
+                        entry.pages = doc.numPages;
+                        renderMergeList();
+                    }).catch(() => {});
+                }
+            }
+            if (added === 0) {
+                showToast('Selecione arquivos no formato .PDF', 'warning');
+            }
+            renderMergeList();
+        }
+
+        function moveEntry(idx, delta) {
+            const target = idx + delta;
+            if (target < 0 || target >= mergeEntries.length) return;
+            const [item] = mergeEntries.splice(idx, 1);
+            mergeEntries.splice(target, 0, item);
+            renderMergeList();
+        }
+
+        function removeEntry(idx) {
+            mergeEntries.splice(idx, 1);
+            renderMergeList();
+        }
+
+        function renderMergeList() {
+            const wrap = document.getElementById('mergeFileListWrap');
+            const container = document.getElementById('mergeFiles');
+            const mergeBtn = document.getElementById('mergeBtn');
+            const countSpan = document.getElementById('mergeTotalCount');
+
+            container.textContent = '';
+            countSpan.textContent = mergeEntries.length;
+
+            if (mergeEntries.length === 0) {
+                wrap.style.display = 'none';
+                mergeBtn.disabled = true;
+                return;
+            }
+
+            wrap.style.display = 'block';
+            mergeBtn.disabled = mergeEntries.length < 2;
+
+            mergeEntries.forEach((entry, index) => {
+                const row = document.createElement('div');
+                row.className = 'merge-item';
+                row.draggable = true;
+                row.dataset.entryId = String(entry.id);
+
+                const left = document.createElement('div');
+                left.className = 'merge-item-left';
+
+                const grip = document.createElement('span');
+                grip.className = 'drag-grip';
+                grip.textContent = '⠿';
+
+                const badge = document.createElement('span');
+                badge.className = 'order-badge';
+                badge.textContent = String(index + 1);
+
+                const meta = document.createElement('div');
+                meta.style.overflow = 'hidden';
+
+                const nameDiv = document.createElement('div');
+                nameDiv.style.cssText = 'font-weight:600; font-size:14px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;';
+                nameDiv.textContent = entry.file.name;
+
+                const subDiv = document.createElement('div');
+                subDiv.style.cssText = 'font-size:12px; color:#64748b;';
+                subDiv.textContent = `${formatFileSize(entry.file.size)}${entry.pages ? ` • ${entry.pages} pág(s)` : ''}`;
+
+                meta.appendChild(nameDiv);
+                meta.appendChild(subDiv);
+                left.appendChild(grip);
+                left.appendChild(badge);
+                left.appendChild(meta);
+
+                const actions = document.createElement('div');
+                actions.className = 'merge-item-actions';
+
+                const upBtn = document.createElement('button');
+                upBtn.type = 'button';
+                upBtn.className = 'mini-icon-btn';
+                upBtn.textContent = '↑';
+                upBtn.disabled = index === 0;
+                upBtn.title = 'Mover para cima';
+                upBtn.onclick = () => moveEntry(index, -1);
+
+                const downBtn = document.createElement('button');
+                downBtn.type = 'button';
+                downBtn.className = 'mini-icon-btn';
+                downBtn.textContent = '↓';
+                downBtn.disabled = index === mergeEntries.length - 1;
+                downBtn.title = 'Mover para baixo';
+                downBtn.onclick = () => moveEntry(index, 1);
+
+                const delBtn = document.createElement('button');
+                delBtn.type = 'button';
+                delBtn.className = 'mini-icon-btn remove';
+                delBtn.textContent = '✕';
+                delBtn.title = 'Remover da lista';
+                delBtn.onclick = () => removeEntry(index);
+
+                actions.appendChild(upBtn);
+                actions.appendChild(downBtn);
+                actions.appendChild(delBtn);
+
+                row.appendChild(left);
+                row.appendChild(actions);
+                container.appendChild(row);
+            });
+        }
+
+        function setupListReorderDrag(container) {
+            let draggedEl = null;
+
+            container.addEventListener('dragstart', (e) => {
+                draggedEl = e.target.closest('.merge-item');
+                if (draggedEl) draggedEl.classList.add('dragging');
+            });
+
+            container.addEventListener('dragend', () => {
+                if (draggedEl) draggedEl.classList.remove('dragging');
+                draggedEl = null;
+                // Atualiza array conforme nova ordem do DOM
+                const domIds = [...container.querySelectorAll('.merge-item')].map(el => Number(el.dataset.entryId));
+                mergeEntries.sort((a, b) => domIds.indexOf(a.id) - domIds.indexOf(b.id));
+                renderMergeList();
+            });
+
+            container.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                if (!draggedEl) return;
+                const siblings = [...container.querySelectorAll('.merge-item:not(.dragging)')];
+                const nextSibling = siblings.find(sib => {
+                    const box = sib.getBoundingClientRect();
+                    return e.clientY <= box.top + box.height / 2;
+                });
+                if (nextSibling) {
+                    container.insertBefore(draggedEl, nextSibling);
+                } else {
+                    container.appendChild(draggedEl);
+                }
+            });
+        }
+
+        async function executeMerge() {
+            if (mergeEntries.length < 2) {
+                return showToast('Adicione pelo menos 2 arquivos PDF para juntar.', 'warning');
+            }
+
+            startProcessing('merge', 'Unificando arquivos PDF...');
+
+            // Tenta motor Python local primeiro (mais rápido e cria Sumário/Bookmarks)
+            const serverInfo = await PdfBridge.checkServer();
+            if (serverInfo && serverInfo.status === 'online') {
+                try {
+                    const fd = new FormData();
+                    mergeEntries.forEach(entry => fd.append('files[]', entry.file));
+
+                    const { data, downloadUrl } = await PdfBridge.runTask('/merge', fd, {
+                        onProgress: (p, msg) => updateProgress('merge', p, msg)
+                    });
+
+                    document.getElementById('mergeBtn').disabled = false;
+                    updateProgress('merge', 100, data.detail || 'Arquivos unidos com sucesso!');
+
+                    const dl = document.getElementById('mergeDownload');
+                    dl.textContent = '';
+                    const a = document.createElement('a');
+                    a.href = downloadUrl;
+                    a.download = data.filename || 'pdf_mesclado.pdf';
+                    a.className = 'download-btn-banner';
+                    a.textContent = `📥 Baixar ${data.filename || 'PDF Mesclado'}`;
+                    dl.appendChild(a);
+
+                    showToast('PDFs mesclados com sumário automático!', 'success');
+                    return;
+                } catch (e) {
+                    console.warn('Fallback para merge no navegador:', e);
+                }
+            }
+
+            // Fallback 100% Offline no Navegador (pdf-lib local)
+            try {
+                const mergedPdf = await PDFLib.PDFDocument.create();
+                for (let i = 0; i < mergeEntries.length; i++) {
+                    const file = mergeEntries[i].file;
+                    updateProgress('merge', Math.round((i / mergeEntries.length) * 90), `Mesclando offline ${file.name}...`);
+                    const arrayBuffer = await file.arrayBuffer();
+                    const pdfDoc = await PDFLib.PDFDocument.load(arrayBuffer);
+                    const copiedPages = await mergedPdf.copyPages(pdfDoc, pdfDoc.getPageIndices());
+                    copiedPages.forEach(page => mergedPdf.addPage(page));
+                }
+
+                const pdfBytes = await mergedPdf.save();
+                const blob = new Blob([pdfBytes], { type: 'application/pdf' });
+                const firstStem = mergeEntries[0].file.name.replace(/\.pdf$/i, '');
+                finishProcessing('merge', blob, `${firstStem}_mesclado.pdf`, 'PDFs unidos offline com sucesso!');
+                showToast('PDFs mesclados offline!', 'success');
+            } catch (e) {
+                finishProcessing('merge', null, null, `Erro: ${e.message}`);
+            }
+        }
+    </script>
+</body>
+
+</html>

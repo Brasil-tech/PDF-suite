@@ -1,0 +1,641 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Conversores de Arquivo - PDF Suite Pro</title>
+
+    <link rel="stylesheet" href="../css/style.css">
+    <script src="../js/vendor/pdf-lib.min.js"></script>
+    <script src="../js/vendor/pdf.min.js"></script>
+    <script>
+        if (window.pdfjsLib) {
+            pdfjsLib.GlobalWorkerOptions.workerSrc = "../js/vendor/pdf.worker.min.js";
+        }
+    </script>
+
+    <style>
+        .selected-summary {
+            display: none;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px 16px;
+            background: #eff6ff;
+            border: 1px solid #bfdbfe;
+            border-radius: 10px;
+            margin-bottom: 18px;
+            font-size: 13.5px;
+            color: #1e3a8a;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <div class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <button class="toggle-btn" onclick="toggleSidebar()" title="Menu">☰</button>
+                <h1>📄 PDF Suite Pro</h1>
+                <p>Ferramentas profissionais</p>
+            </div>
+            <nav class="sidebar-nav"></nav>
+        </div>
+
+        <div class="content-area">
+            <div class="content-breadcrumb">
+                🔄 Central Completa de Conversores (Word, Excel, PPT, Imagens e HTML)
+            </div>
+
+            <div style="margin-top: 32px;">
+                <div class="tabs tabs-horizontal">
+                    <button class="tab active" onclick="switchConverter('pdf-to-word', this)">📝 PDF → Word</button>
+                    <button class="tab" onclick="switchConverter('pdf-to-excel', this)">📈 PDF → Excel</button>
+                    <button class="tab" onclick="switchConverter('pdf-to-ppt', this)">📊 PDF → PPTX</button>
+                    <button class="tab" onclick="switchConverter('pdf-to-images', this)">🖼️ PDF → Imagens</button>
+                    <button class="tab" onclick="switchConverter('images-to-pdf', this)">📸 Imagens → PDF</button>
+                    <button class="tab" onclick="switchConverter('html-to-pdf', this)">🌐 HTML → PDF</button>
+                    <button class="tab" onclick="switchConverter('pdf-to-txt', this)">📃 PDF → Texto</button>
+                    <button class="tab" onclick="switchConverter('office-to-pdf', this)">📄 Office → PDF</button>
+                </div>
+
+                <!-- 1. PDF -> WORD -->
+                <div class="converter-section" id="pdf-to-word">
+                    <div class="card">
+                        <div class="tool-header">
+                            <h2>📝 PDF para Word (.DOCX)</h2>
+                            <p>Converta documentos PDF em arquivos Word editáveis preservando parágrafos, tabelas e imagens.</p>
+                        </div>
+                        <input id="wordInput" type="file" accept=".pdf" style="display:none;" />
+                        <div class="suite-dropzone" id="wordDropzone">
+                            <div class="suite-dropzone-icon">📝</div>
+                            <h3>Arraste o PDF aqui ou clique para selecionar</h3>
+                            <p>Conversão local via motor PDF2Docx</p>
+                            <span class="browse-pill">Escolher PDF</span>
+                        </div>
+                        <div class="selected-summary" id="wordSummary"></div>
+                        <button id="wordBtn" class="action-btn-full" disabled onclick="runSingleFileConverter('word', '/convert/word')">📝 Converter para Word (.DOCX)</button>
+                        <div class="progress-wrap" style="display:none" id="wordProgress">
+                            <div class="progress"><span id="wordProgressBar"></span></div>
+                            <div class="status" id="wordStatus"></div>
+                        </div>
+                        <div class="download-links" id="wordDownload"></div>
+                    </div>
+                </div>
+
+                <!-- 2. PDF -> EXCEL -->
+                <div class="converter-section" id="pdf-to-excel" style="display:none;">
+                    <div class="card">
+                        <div class="tool-header">
+                            <h2>📈 PDF para Excel (.XLSX)</h2>
+                            <p>Detecta automaticamente tabelas e relatórios (ex.: listagens SAP, extratos e faturas) gerando abas formatadas no Excel.</p>
+                        </div>
+                        <input id="excelInput" type="file" accept=".pdf" style="display:none;" />
+                        <div class="suite-dropzone" id="excelDropzone">
+                            <div class="suite-dropzone-icon">📈</div>
+                            <h3>Arraste o PDF com tabelas aqui</h3>
+                            <p>Extrai tabelas estruturadas e ajusta largura das colunas automaticamente</p>
+                            <span class="browse-pill">Escolher PDF</span>
+                        </div>
+                        <div class="selected-summary" id="excelSummary"></div>
+                        <button id="excelBtn" class="action-btn-full" disabled onclick="runSingleFileConverter('excel', '/convert/excel')">📈 Converter para Excel (.XLSX)</button>
+                        <div class="progress-wrap" style="display:none" id="excelProgress">
+                            <div class="progress"><span id="excelProgressBar"></span></div>
+                            <div class="status" id="excelStatus"></div>
+                        </div>
+                        <div class="download-links" id="excelDownload"></div>
+                    </div>
+                </div>
+
+                <!-- 3. PDF -> PPTX -->
+                <div class="converter-section" id="pdf-to-ppt" style="display:none;">
+                    <div class="card">
+                        <div class="tool-header">
+                            <h2>📊 PDF para PowerPoint (.PPTX)</h2>
+                            <p>Transforma cada página do PDF em um slide de alta definição pronto para apresentação no PowerPoint ou LibreOffice.</p>
+                        </div>
+                        <input id="pptInput" type="file" accept=".pdf" style="display:none;" />
+                        <div class="suite-dropzone" id="pptDropzone">
+                            <div class="suite-dropzone-icon">📊</div>
+                            <h3>Arraste o PDF da apresentação aqui</h3>
+                            <p>Mantém a proporção exata (16:9, 4:3 ou A4) do documento original</p>
+                            <span class="browse-pill">Escolher PDF</span>
+                        </div>
+                        <div class="selected-summary" id="pptSummary"></div>
+                        <button id="pptBtn" class="action-btn-full" disabled onclick="runSingleFileConverter('ppt', '/convert/ppt')">📊 Converter para PowerPoint (.PPTX)</button>
+                        <div class="progress-wrap" style="display:none" id="pptProgress">
+                            <div class="progress"><span id="pptProgressBar"></span></div>
+                            <div class="status" id="pptStatus"></div>
+                        </div>
+                        <div class="download-links" id="pptDownload"></div>
+                    </div>
+                </div>
+
+                <!-- 4. PDF -> IMAGENS -->
+                <div class="converter-section" id="pdf-to-images" style="display:none;">
+                    <div class="card">
+                        <div class="tool-header">
+                            <h2>🖼️ PDF para Imagens (PNG / JPG)</h2>
+                            <p>Renderize todas as páginas do seu PDF em imagens nítidas (funciona via motor Python ou 100% offline no navegador).</p>
+                        </div>
+                        <input id="pdfImgInput" type="file" accept=".pdf" style="display:none;" />
+                        <div class="suite-dropzone" id="pdfImgDropzone">
+                            <div class="suite-dropzone-icon">🖼️</div>
+                            <h3>Arraste o PDF aqui para exportar as páginas como imagens</h3>
+                            <p>Se tiver múltiplas páginas, gera um pacote .ZIP organizado</p>
+                            <span class="browse-pill">Escolher PDF</span>
+                        </div>
+                        <div class="selected-summary" id="pdfImgSummary"></div>
+
+                        <div class="options" style="display:flex; gap:20px; flex-wrap:wrap;">
+                            <div style="flex:1; min-width:180px;">
+                                <label style="display:block; font-size:13px; font-weight:700; margin-bottom:6px;">Formato da Imagem</label>
+                                <select id="pdfImgFormat" style="width:100%; padding:10px; border-radius:8px; border:2px solid var(--border-color);">
+                                    <option value="png" selected>PNG (Qualidade sem perda)</option>
+                                    <option value="jpg">JPG (Menor tamanho)</option>
+                                </select>
+                            </div>
+                            <div style="flex:1; min-width:180px;">
+                                <label style="display:block; font-size:13px; font-weight:700; margin-bottom:6px;">Resolução (DPI)</label>
+                                <select id="pdfImgDpi" style="width:100%; padding:10px; border-radius:8px; border:2px solid var(--border-color);">
+                                    <option value="150" selected>150 DPI (Padrão Digital / Rápido)</option>
+                                    <option value="220">220 DPI (Alta Nitidez)</option>
+                                    <option value="300">300 DPI (Impressão Gráfica)</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <button id="pdfImgBtn" class="action-btn-full" disabled onclick="runPdfToImages()">🖼️ Exportar Páginas em Imagens</button>
+                        <div class="progress-wrap" style="display:none" id="pdfImgProgress">
+                            <div class="progress"><span id="pdfImgProgressBar"></span></div>
+                            <div class="status" id="pdfImgStatus"></div>
+                        </div>
+                        <div class="download-links" id="pdfImgDownload"></div>
+                    </div>
+                </div>
+
+                <!-- 5. IMAGENS -> PDF -->
+                <div class="converter-section" id="images-to-pdf" style="display:none;">
+                    <div class="card">
+                        <div class="tool-header">
+                            <h2>📸 Imagens para PDF (JPG / PNG / WEBP)</h2>
+                            <p>Combine fotos de comprovantes, recibos ou escaneamentos em um único arquivo PDF limpo.</p>
+                        </div>
+                        <input id="imgPdfInput" type="file" accept="image/*" multiple style="display:none;" />
+                        <div class="suite-dropzone" id="imgPdfDropzone">
+                            <div class="suite-dropzone-icon">📸</div>
+                            <h3>Arraste uma ou mais imagens aqui</h3>
+                            <p>Formatos aceitos: PNG, JPG, JPEG, WEBP, BMP, TIFF</p>
+                            <span class="browse-pill">Selecionar Imagens</span>
+                        </div>
+                        <div class="selected-summary" id="imgPdfSummary"></div>
+
+                        <div class="options">
+                            <label style="display:block; font-size:13px; font-weight:700; margin-bottom:6px;">Ajuste da Página</label>
+                            <select id="imgPdfLayout" style="width:100%; max-width:360px; padding:10px; border-radius:8px; border:2px solid var(--border-color);">
+                                <option value="fit" selected>Ajustar página exatamente ao tamanho de cada imagem</option>
+                                <option value="a4_portrait">Folha A4 Retrato (com margem)</option>
+                                <option value="a4_landscape">Folha A4 Paisagem (com margem)</option>
+                            </select>
+                        </div>
+
+                        <button id="imgPdfBtn" class="action-btn-full" disabled onclick="runImagesToPdf()">📸 Gerar Documento PDF</button>
+                        <div class="progress-wrap" style="display:none" id="imgPdfProgress">
+                            <div class="progress"><span id="imgPdfProgressBar"></span></div>
+                            <div class="status" id="imgPdfStatus"></div>
+                        </div>
+                        <div class="download-links" id="imgPdfDownload"></div>
+                    </div>
+                </div>
+
+                <!-- 6. HTML -> PDF -->
+                <div class="converter-section" id="html-to-pdf" style="display:none;">
+                    <div class="card">
+                        <div class="tool-header">
+                            <h2>🌐 HTML para PDF (Individual ou Lote)</h2>
+                            <p>Converta até 30 arquivos <code>.html</code> / <code>.htm</code> de uma vez em documentos PDF.</p>
+                        </div>
+                        <input id="htmlInput" type="file" accept=".html,.htm" multiple style="display:none;" />
+                        <div class="suite-dropzone" id="htmlDropzone">
+                            <div class="suite-dropzone-icon">🌐</div>
+                            <h3>Arraste seus arquivos .HTML aqui</h3>
+                            <p>Múltiplos arquivos são entregues automaticamente em um pacote .ZIP</p>
+                            <span class="browse-pill">Selecionar HTML</span>
+                        </div>
+                        <div class="selected-summary" id="htmlSummary"></div>
+                        <button id="htmlBtn" class="action-btn-full" disabled onclick="runHtmlToPdf()">🌐 Converter HTML para PDF</button>
+                        <div class="progress-wrap" style="display:none" id="htmlProgress">
+                            <div class="progress"><span id="htmlProgressBar"></span></div>
+                            <div class="status" id="htmlStatus"></div>
+                        </div>
+                        <div class="download-links" id="htmlDownload"></div>
+                    </div>
+                </div>
+
+                <!-- 6B. PDF -> TEXTO (.TXT) -->
+                <div class="converter-section" id="pdf-to-txt" style="display:none;">
+                    <div class="card">
+                        <div class="tool-header">
+                            <h2>📃 Extrair Texto do PDF (.TXT)</h2>
+                            <p>Extraia todo o texto selecionável página por página com visualização imediata e cópia em 1 clique (Híbrido Offline).</p>
+                        </div>
+                        <input id="txtInput" type="file" accept=".pdf" style="display:none;" />
+                        <div class="suite-dropzone" id="txtDropzone">
+                            <div class="suite-dropzone-icon">📃</div>
+                            <h3>Arraste o PDF aqui para extrair todo o texto</h3>
+                            <p>Funciona via motor Python ou 100% offline no navegador</p>
+                            <span class="browse-pill">Escolher PDF</span>
+                        </div>
+                        <div class="selected-summary" id="txtSummary"></div>
+                        <button id="txtBtn" class="action-btn-full" disabled onclick="runPdfToTxt()">📃 Extrair Texto Agora (.TXT)</button>
+                        <div class="progress-wrap" style="display:none" id="txtProgress">
+                            <div class="progress"><span id="txtProgressBar"></span></div>
+                            <div class="status" id="txtStatus"></div>
+                        </div>
+                        <div class="download-links" id="txtDownload"></div>
+                        <div id="txtPreviewWrap" style="display:none; margin-top: 18px;">
+                            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                                <strong style="font-size:13.5px; color:#334155;">Prévia do Texto Extraído:</strong>
+                                <button type="button" onclick="copyExtractedTxt()" style="padding:6px 14px; font-size:12.5px; border-radius:8px; background:#eff6ff; color:#1e40af; border:1px solid #bfdbfe; box-shadow:none;">📋 Copiar Tudo</button>
+                            </div>
+                            <textarea id="txtPreviewBox" readonly style="width:100%; min-height:220px; font-family:Consolas, monospace; font-size:12.5px; background:#f8fafc;"></textarea>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 7. OFFICE -> PDF -->
+                <div class="converter-section" id="office-to-pdf" style="display:none;">
+                    <div class="card">
+                        <div class="tool-header">
+                            <h2>📄 Word, Excel ou PowerPoint para PDF</h2>
+                            <p>Converte arquivos <code>.docx</code>, <code>.xlsx</code> e <code>.pptx</code> em PDF usando o Microsoft Office ou LibreOffice instalado no seu PC.</p>
+                        </div>
+                        <input id="officeInput" type="file" accept=".doc,.docx,.xls,.xlsx,.ppt,.pptx,.rtf,.csv" style="display:none;" />
+                        <div class="suite-dropzone" id="officeDropzone">
+                            <div class="suite-dropzone-icon">📄</div>
+                            <h3>Arraste seu documento Word, Excel ou PowerPoint aqui</h3>
+                            <p>Fidelidade máxima usando o renderizador oficial local do seu sistema</p>
+                            <span class="browse-pill">Escolher Arquivo Office</span>
+                        </div>
+                        <div class="selected-summary" id="officeSummary"></div>
+                        <button id="officeBtn" class="action-btn-full" disabled onclick="runSingleFileConverter('office', '/convert/office-to-pdf')">📄 Converter para PDF</button>
+                        <div class="progress-wrap" style="display:none" id="officeProgress">
+                            <div class="progress"><span id="officeProgressBar"></span></div>
+                            <div class="status" id="officeStatus"></div>
+                        </div>
+                        <div class="download-links" id="officeDownload"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="../js/shared.js"></script>
+    <script>
+        const convState = {
+            word: [],
+            excel: [],
+            ppt: [],
+            pdfImg: [],
+            imgPdf: [],
+            html: [],
+            txt: [],
+            office: []
+        };
+
+        function switchConverter(sectionId, btn) {
+            document.querySelectorAll('.converter-section').forEach(el => el.style.display = 'none');
+            document.getElementById(sectionId).style.display = 'block';
+            document.querySelectorAll('.tab').forEach(el => el.classList.remove('active'));
+            btn.classList.add('active');
+        }
+
+        function bindConverterFiles(key, multi = false) {
+            const dz = document.getElementById(`${key}Dropzone`);
+            const inp = document.getElementById(`${key}Input`);
+            bindDropzone(dz, inp, (files) => {
+                convState[key] = multi ? files : [files[0]];
+                renderSummary(key);
+                inp.value = '';
+            });
+        }
+
+        function renderSummary(key) {
+            const files = convState[key];
+            const sum = document.getElementById(`${key}Summary`);
+            const dz = document.getElementById(`${key}Dropzone`);
+            const btn = document.getElementById(`${key}Btn`);
+            const dl = document.getElementById(`${key}Download`);
+            if (dl) dl.textContent = '';
+
+            if (!files || files.length === 0) {
+                dz.style.display = 'block';
+                sum.style.display = 'none';
+                btn.disabled = true;
+                return;
+            }
+
+            dz.style.display = 'none';
+            sum.style.display = 'flex';
+            btn.disabled = false;
+
+            const totalBytes = files.reduce((acc, f) => acc + f.size, 0);
+            const label = files.length === 1
+                ? `📄 <strong>${escapeHtml(files[0].name)}</strong> (${formatFileSize(totalBytes)})`
+                : `📚 <strong>${files.length} arquivos selecionados</strong> (${formatFileSize(totalBytes)} no total)`;
+
+            sum.innerHTML = `
+                <span>${label}</span>
+                <button type="button" onclick="clearConv('${key}')" style="background:transparent;box-shadow:none;color:#1e40af;padding:4px 10px;font-size:13px;">Trocar</button>
+            `;
+        }
+
+        function clearConv(key) {
+            convState[key] = [];
+            document.getElementById(`${key}Progress`).style.display = 'none';
+            renderSummary(key);
+        }
+
+        function showServerLink(containerId, url, filename) {
+            const dl = document.getElementById(containerId);
+            dl.textContent = '';
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            a.className = 'download-btn-banner';
+            a.textContent = `📥 Baixar ${filename}`;
+            dl.appendChild(a);
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            bindConverterFiles('word', false);
+            bindConverterFiles('excel', false);
+            bindConverterFiles('ppt', false);
+            bindConverterFiles('pdfImg', false);
+            bindConverterFiles('imgPdf', true);
+            bindConverterFiles('html', true);
+            bindConverterFiles('txt', false);
+            bindConverterFiles('office', false);
+        });
+
+        async function runPdfToTxt() {
+            const file = convState.txt[0];
+            if (!file) return;
+            document.getElementById('txtPreviewWrap').style.display = 'none';
+            startProcessing('txt', 'Extraindo texto estruturado do PDF...');
+
+            const serverInfo = await PdfBridge.checkServer();
+            if (serverInfo && serverInfo.status === 'online') {
+                try {
+                    const fd = new FormData();
+                    fd.append('file', file);
+                    const { data, downloadUrl } = await PdfBridge.runTask('/convert/txt', fd, {
+                        onProgress: (p, msg) => updateProgress('txt', p, msg)
+                    });
+
+                    document.getElementById('txtBtn').disabled = false;
+                    updateProgress('txt', 100, data.detail || 'Texto extraído!');
+                    showServerLink('txtDownload', downloadUrl, data.filename || 'texto_extraido.txt');
+
+                    try {
+                        const txtRes = await fetch(downloadUrl);
+                        if (txtRes.ok) {
+                            document.getElementById('txtPreviewBox').value = await txtRes.text();
+                            document.getElementById('txtPreviewWrap').style.display = 'block';
+                        }
+                    } catch { /* ignore preview fetch error */ }
+
+                    showToast('Texto extraído com sucesso!', 'success');
+                    return;
+                } catch (e) {
+                    finishProcessing('txt', null, null, 'Erro: ' + e.message);
+                    return;
+                }
+            }
+
+            // Fallback 100% Offline via PDF.js
+            try {
+                const stem = file.name.replace(/\.pdf$/i, '');
+                const pdf = await pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise;
+                const chunks = [];
+
+                for (let i = 1; i <= pdf.numPages; i++) {
+                    updateProgress('txt', Math.round((i / pdf.numPages) * 92), `Lendo página ${i}/${pdf.numPages} offline...`);
+                    const page = await pdf.getPage(i);
+                    const tc = await page.getTextContent();
+                    let lastY = null;
+                    let pageLines = '';
+                    for (const item of tc.items) {
+                        const y = item.transform ? Math.round(item.transform[5]) : null;
+                        if (lastY !== null && y !== null && Math.abs(y - lastY) > 4) {
+                            pageLines += '\n';
+                        } else if (pageLines && !pageLines.endsWith('\n') && !pageLines.endsWith(' ')) {
+                            pageLines += ' ';
+                        }
+                        pageLines += item.str || '';
+                        if (y !== null) lastY = y;
+                    }
+                    chunks.push(`=== Página ${i} de ${pdf.numPages} ===\n${pageLines.trim()}\n`);
+                }
+
+                const fullText = chunks.join('\n');
+                document.getElementById('txtPreviewBox').value = fullText;
+                document.getElementById('txtPreviewWrap').style.display = 'block';
+
+                const blob = new Blob([fullText], { type: 'text/plain;charset=utf-8' });
+                finishProcessing('txt', blob, `${stem}.txt`, 'Texto extraído offline com sucesso!');
+                showToast('Texto extraído offline!', 'success');
+            } catch (err) {
+                finishProcessing('txt', null, null, 'Erro: ' + err.message);
+            }
+        }
+
+        async function copyExtractedTxt() {
+            const box = document.getElementById('txtPreviewBox');
+            if (!box || !box.value) return;
+            try {
+                await navigator.clipboard.writeText(box.value);
+                showToast('Texto copiado para a área de transferência!', 'success');
+            } catch {
+                box.select();
+                document.execCommand('copy');
+                showToast('Texto copiado!', 'success');
+            }
+        }
+
+        async function runSingleFileConverter(key, endpoint) {
+            const file = convState[key][0];
+            if (!file) return;
+            startProcessing(key, 'Iniciando conversão no servidor local...');
+
+            try {
+                const fd = new FormData();
+                fd.append('file', file);
+                const { data, downloadUrl } = await PdfBridge.runTask(endpoint, fd, {
+                    onProgress: (p, msg) => updateProgress(key, p, msg)
+                });
+
+                document.getElementById(`${key}Btn`).disabled = false;
+                updateProgress(key, 100, data.detail || 'Conversão concluída!');
+                showServerLink(`${key}Download`, downloadUrl, data.filename || 'convertido');
+                showToast('Conversão concluída com sucesso!', 'success');
+            } catch (e) {
+                finishProcessing(key, null, null, 'Erro: ' + e.message);
+            }
+        }
+
+        async function runPdfToImages() {
+            const file = convState.pdfImg[0];
+            if (!file) return;
+
+            const fmt = document.getElementById('pdfImgFormat').value;
+            const dpi = parseInt(document.getElementById('pdfImgDpi').value, 10) || 150;
+            startProcessing('pdfImg', 'Renderizando páginas do PDF...');
+
+            const serverInfo = await PdfBridge.checkServer();
+            if (serverInfo && serverInfo.status === 'online') {
+                try {
+                    const fd = new FormData();
+                    fd.append('file', file);
+                    fd.append('img_format', fmt);
+                    fd.append('dpi', String(dpi));
+
+                    const { data, downloadUrl } = await PdfBridge.runTask('/convert/pdf-to-images', fd, {
+                        onProgress: (p, msg) => updateProgress('pdfImg', p, msg)
+                    });
+
+                    document.getElementById('pdfImgBtn').disabled = false;
+                    updateProgress('pdfImg', 100, data.detail || 'Imagens geradas!');
+                    showServerLink('pdfImgDownload', downloadUrl, data.filename || 'paginas.zip');
+                    showToast('Páginas exportadas com sucesso!', 'success');
+                    return;
+                } catch (e) {
+                    finishProcessing('pdfImg', null, null, 'Erro: ' + e.message);
+                    return;
+                }
+            }
+
+            // Fallback 100% Offline via PDF.js + Canvas + createZipBlob
+            try {
+                const stem = file.name.replace(/\.pdf$/i, '');
+                const scale = dpi / 72;
+                const mime = fmt === 'jpg' ? 'image/jpeg' : 'image/png';
+                const pdf = await pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise;
+                const canvas = document.createElement('canvas');
+                const ctx = canvas.getContext('2d');
+                const entries = [];
+
+                for (let i = 1; i <= pdf.numPages; i++) {
+                    updateProgress('pdfImg', Math.round((i / pdf.numPages) * 90), `Renderizando offline página ${i}/${pdf.numPages}...`);
+                    const page = await pdf.getPage(i);
+                    const vp = page.getViewport({ scale });
+                    canvas.width = Math.floor(vp.width);
+                    canvas.height = Math.floor(vp.height);
+                    ctx.fillStyle = '#ffffff';
+                    ctx.fillRect(0, 0, canvas.width, canvas.height);
+                    await page.render({ canvasContext: ctx, viewport: vp }).promise;
+
+                    const blob = await new Promise(r => canvas.toBlob(r, mime, 0.9));
+                    const u8 = new Uint8Array(await blob.arrayBuffer());
+                    entries.push({ name: `${stem}_pag_${String(i).padStart(3, '0')}.${fmt}`, data: u8 });
+                }
+
+                if (entries.length === 1) {
+                    finishProcessing('pdfImg', new Blob([entries[0].data], { type: mime }), entries[0].name, 'Imagem exportada offline!');
+                } else {
+                    const zipBlob = createZipBlob(entries);
+                    finishProcessing('pdfImg', zipBlob, `${stem}_${fmt}.zip`, `${entries.length} imagens exportadas offline!`);
+                }
+                showToast('Exportação de imagens concluída!', 'success');
+            } catch (err) {
+                finishProcessing('pdfImg', null, null, 'Erro: ' + err.message);
+            }
+        }
+
+        async function runImagesToPdf() {
+            const files = convState.imgPdf;
+            if (!files.length) return;
+
+            const layout = document.getElementById('imgPdfLayout').value;
+            startProcessing('imgPdf', 'Montando documento PDF a partir das imagens...');
+
+            const serverInfo = await PdfBridge.checkServer();
+            if (serverInfo && serverInfo.status === 'online') {
+                try {
+                    const fd = new FormData();
+                    files.forEach(f => fd.append('files[]', f));
+                    fd.append('layout', layout);
+
+                    const { data, downloadUrl } = await PdfBridge.runTask('/convert/images-to-pdf', fd, {
+                        onProgress: (p, msg) => updateProgress('imgPdf', p, msg)
+                    });
+
+                    document.getElementById('imgPdfBtn').disabled = false;
+                    updateProgress('imgPdf', 100, data.detail || 'PDF gerado!');
+                    showServerLink('imgPdfDownload', downloadUrl, data.filename || 'imagens.pdf');
+                    showToast('Imagens convertidas em PDF!', 'success');
+                    return;
+                } catch (e) {
+                    finishProcessing('imgPdf', null, null, 'Erro: ' + e.message);
+                    return;
+                }
+            }
+
+            // Fallback Offline no Navegador para PNG/JPG usando pdf-lib
+            try {
+                const pdfDoc = await PDFLib.PDFDocument.create();
+                for (let i = 0; i < files.length; i++) {
+                    const f = files[i];
+                    updateProgress('imgPdf', Math.round(((i + 1) / files.length) * 90), `Inserindo offline ${f.name}...`);
+                    const bytes = await f.arrayBuffer();
+                    const isPng = f.type === 'image/png' || f.name.toLowerCase().endsWith('.png');
+                    const img = isPng ? await pdfDoc.embedPng(bytes) : await pdfDoc.embedJpg(bytes);
+
+                    if (layout === 'a4_portrait' || layout === 'a4_landscape') {
+                        const pw = layout === 'a4_portrait' ? 595 : 842;
+                        const ph = layout === 'a4_portrait' ? 842 : 595;
+                        const margin = 28;
+                        const scale = Math.min((pw - margin * 2) / img.width, (ph - margin * 2) / img.height);
+                        const dw = img.width * scale;
+                        const dh = img.height * scale;
+                        const page = pdfDoc.addPage([pw, ph]);
+                        page.drawImage(img, { x: (pw - dw) / 2, y: (ph - dh) / 2, width: dw, height: dh });
+                    } else {
+                        const page = pdfDoc.addPage([img.width, img.height]);
+                        page.drawImage(img, { x: 0, y: 0, width: img.width, height: img.height });
+                    }
+                }
+                const outBytes = await pdfDoc.save();
+                finishProcessing('imgPdf', new Blob([outBytes], { type: 'application/pdf' }), 'imagens_unidas.pdf', 'PDF gerado offline!');
+                showToast('Imagens convertidas em PDF offline!', 'success');
+            } catch (err) {
+                finishProcessing('imgPdf', null, null, 'Erro: ' + err.message);
+            }
+        }
+
+        async function runHtmlToPdf() {
+            const files = convState.html;
+            if (!files.length) return;
+            startProcessing('html', 'Convertendo HTML para PDF...');
+
+            try {
+                const fd = new FormData();
+                files.forEach(f => fd.append('files[]', f));
+                const { data, downloadUrl } = await PdfBridge.runTask('/convert/html', fd, {
+                    onProgress: (p, msg) => updateProgress('html', p, msg)
+                });
+
+                document.getElementById('htmlBtn').disabled = false;
+                updateProgress('html', 100, data.detail || 'Conversão HTML concluída!');
+                showServerLink('htmlDownload', downloadUrl, data.filename || 'html_convertido.pdf');
+                showToast('HTML convertido para PDF!', 'success');
+            } catch (e) {
+                finishProcessing('html', null, null, 'Erro: ' + e.message);
+            }
+        }
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Organizador de Páginas - PDF Suite Pro</title>
+
+    <link rel="stylesheet" href="../css/style.css">
+    <script src="../js/vendor/pdf-lib.min.js"></script>
+    <script src="../js/vendor/pdf.min.js"></script>
+    <script>
+        if (window.pdfjsLib) {
+            pdfjsLib.GlobalWorkerOptions.workerSrc = "../js/vendor/pdf.worker.min.js";
+        }
+    </script>
+
+    <style>
+        .pages-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+            margin-bottom: 30px;
+        }
+
+        .page-card {
+            background: white;
+            border: 2px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 12px;
+            text-align: center;
+            position: relative;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+            transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+            cursor: grab;
+            user-select: none;
+        }
+
+        .page-card:hover {
+            transform: translateY(-3px);
+            border-color: var(--primary);
+            box-shadow: 0 10px 15px -3px rgba(30, 64, 175, 0.15);
+        }
+
+        .page-card.dragging {
+            opacity: 0.4;
+            border-style: dashed;
+        }
+
+        .thumb-wrap {
+            height: 210px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #f8fafc;
+            border-radius: 8px;
+            border: 1px solid #f1f5f9;
+            overflow: hidden;
+        }
+
+        .thumb-canvas {
+            max-width: 100%;
+            max-height: 195px;
+            object-fit: contain;
+            transition: transform 0.25s ease;
+        }
+
+        .page-actions {
+            display: flex;
+            justify-content: center;
+            gap: 6px;
+            margin-top: 10px;
+        }
+
+        .btn-action-icon {
+            width: 32px;
+            height: 32px;
+            padding: 0 !important;
+            border-radius: 6px !important;
+            border: 1px solid #cbd5e1 !important;
+            background: white !important;
+            color: #334155 !important;
+            box-shadow: none !important;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px !important;
+        }
+
+        .btn-action-icon:hover {
+            background: var(--primary) !important;
+            color: white !important;
+            border-color: var(--primary) !important;
+            transform: none !important;
+        }
+
+        .btn-action-delete:hover {
+            background: #ef4444 !important;
+            color: white !important;
+            border-color: #ef4444 !important;
+        }
+
+        .page-number-badge {
+            position: absolute;
+            top: 8px;
+            left: 8px;
+            z-index: 3;
+            background: rgba(15, 23, 42, 0.85);
+            color: white;
+            font-size: 11px;
+            font-weight: 700;
+            padding: 2px 8px;
+            border-radius: 12px;
+        }
+
+        .orig-number-hint {
+            font-size: 11px;
+            color: #64748b;
+            margin-top: 6px;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <div class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <button class="toggle-btn" onclick="toggleSidebar()" title="Menu">☰</button>
+                <h1>📄 PDF Suite Pro</h1>
+                <p>Ferramentas profissionais</p>
+            </div>
+            <nav class="sidebar-nav"></nav>
+        </div>
+
+        <div class="content-area">
+            <div class="content-breadcrumb">
+                📑 Organizador Visual de Páginas (Híbrido Offline)
+            </div>
+
+            <div style="margin-top: 30px;">
+                <div class="card" id="organize">
+                    <div class="tool-header">
+                        <h2>📑 Organizar, Girar, Duplicar e Excluir Páginas</h2>
+                        <p>Arraste as miniaturas livremente em qualquer linha ou coluna, gire páginas, adicione folhas em branco e salve.</p>
+                    </div>
+
+                    <input id="organizeInput" type="file" accept=".pdf" style="display:none;" />
+
+                    <div class="suite-dropzone" id="organizeDropzone">
+                        <div class="suite-dropzone-icon">📑</div>
+                        <h3>Selecione ou arraste o arquivo PDF para Organizar</h3>
+                        <p>Funciona com o servidor Python local ou 100% offline no navegador</p>
+                        <span class="browse-pill">Procurar PDF</span>
+                    </div>
+
+                    <div id="organizeControls" style="display: none; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; background: #f8fafc; padding: 14px 20px; border-radius: 12px; border: 1px solid #e2e8f0; margin-bottom: 20px;">
+                        <div style="font-size: 14px; font-weight: 700; color: #334155;">
+                            Total atual: <span id="pagesCountBadge">0</span> página(s)
+                        </div>
+                        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                            <button type="button" onclick="addBlankPageCard()" style="padding: 8px 14px; font-size: 13px; border-radius: 8px; background: #eff6ff; color: #1e40af; border: 1px solid #bfdbfe; box-shadow: none;">➕ Página em Branco</button>
+                            <button type="button" onclick="rotateAll(-90)" style="padding: 8px 14px; font-size: 13px; border-radius: 8px; background: white; color: #334155; border: 1px solid #cbd5e1; box-shadow: none;">↺ Girar -90°</button>
+                            <button type="button" onclick="rotateAll(90)" style="padding: 8px 14px; font-size: 13px; border-radius: 8px; background: white; color: #334155; border: 1px solid #cbd5e1; box-shadow: none;">↻ Girar +90°</button>
+                            <button type="button" onclick="reverseOrder()" style="padding: 8px 14px; font-size: 13px; border-radius: 8px; background: white; color: #334155; border: 1px solid #cbd5e1; box-shadow: none;">⇅ Inverter Ordem</button>
+                            <button type="button" onclick="resetOrganize()" style="padding: 8px 14px; font-size: 13px; border-radius: 8px; background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; box-shadow: none;">Trocar PDF</button>
+                        </div>
+                    </div>
+
+                    <div class="pages-grid" id="pagesGrid"></div>
+
+                    <div id="saveContainer" style="display: none; margin-top: 20px;">
+                        <button id="organizeBtn" class="action-btn-full" onclick="saveOrganizedPdf()">
+                            💾 Salvar PDF Organizado
+                        </button>
+                    </div>
+
+                    <div class="progress-wrap" id="organizeProgress" style="display: none;">
+                        <div class="progress"><span id="organizeProgressBar" style="width: 0%;"></span></div>
+                        <div class="status" id="organizeStatus">Processando...</div>
+                    </div>
+
+                    <div id="organizeDownload" class="download-links"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="../js/shared.js"></script>
+    <script>
+        let currentFile = null;
+        let pagesData = []; // [{ id, originalIndex, blank, rotation, element }]
+        let nextCardId = 1;
+        let gridBound = false;
+
+        document.addEventListener('DOMContentLoaded', () => {
+            bindDropzone(
+                document.getElementById('organizeDropzone'),
+                document.getElementById('organizeInput'),
+                files => loadPdfPages(files[0])
+            );
+            enableDragAndDropGrid();
+        });
+
+        async function loadPdfPages(file) {
+            if (!file || !file.name.toLowerCase().endsWith('.pdf')) {
+                return showToast('Selecione um arquivo PDF válido.', 'warning');
+            }
+            currentFile = file;
+            document.getElementById('organizeDropzone').style.display = 'none';
+            document.getElementById('organizeControls').style.display = 'flex';
+            document.getElementById('saveContainer').style.display = 'block';
+            document.getElementById('organizeDownload').textContent = '';
+            clearErrorMessage('organize');
+
+            const arrayBuffer = await file.arrayBuffer();
+            const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+
+            pagesData = [];
+            const grid = document.getElementById('pagesGrid');
+            grid.textContent = '';
+            document.getElementById('pagesCountBadge').textContent = pdf.numPages;
+
+            for (let i = 1; i <= pdf.numPages; i++) {
+                const page = await pdf.getPage(i);
+                const viewport = page.getViewport({ scale: 0.32 });
+
+                const canvas = document.createElement('canvas');
+                const context = canvas.getContext('2d');
+                canvas.height = viewport.height;
+                canvas.width = viewport.width;
+                canvas.className = 'thumb-canvas';
+
+                await page.render({ canvasContext: context, viewport }).promise;
+
+                const pageObj = {
+                    id: nextCardId++,
+                    originalIndex: i - 1,
+                    blank: false,
+                    rotation: 0,
+                    origLabel: `Original: Pág ${i}`,
+                    element: null
+                };
+
+                const card = createPageCard(pageObj, canvas, i);
+                pageObj.element = card;
+                pagesData.push(pageObj);
+                grid.appendChild(card);
+            }
+        }
+
+        function createPageCard(pageObj, visualNode, displayNum) {
+            const card = document.createElement('div');
+            card.className = 'page-card';
+            card.draggable = true;
+            card.dataset.cardId = String(pageObj.id);
+
+            const badge = document.createElement('div');
+            badge.className = 'page-number-badge';
+            badge.textContent = `Pág ${displayNum}`;
+
+            const thumbWrap = document.createElement('div');
+            thumbWrap.className = 'thumb-wrap';
+            thumbWrap.appendChild(visualNode);
+
+            const origHint = document.createElement('div');
+            origHint.className = 'orig-number-hint';
+            origHint.textContent = pageObj.origLabel;
+
+            const actions = document.createElement('div');
+            actions.className = 'page-actions';
+
+            const btnRotateCcw = document.createElement('button');
+            btnRotateCcw.type = 'button';
+            btnRotateCcw.className = 'btn-action-icon';
+            btnRotateCcw.title = 'Girar -90°';
+            btnRotateCcw.textContent = '↺';
+            btnRotateCcw.onclick = (e) => { e.stopPropagation(); rotatePage(pageObj, -90, visualNode); };
+
+            const btnRotateCw = document.createElement('button');
+            btnRotateCw.type = 'button';
+            btnRotateCw.className = 'btn-action-icon';
+            btnRotateCw.title = 'Girar +90°';
+            btnRotateCw.textContent = '↻';
+            btnRotateCw.onclick = (e) => { e.stopPropagation(); rotatePage(pageObj, 90, visualNode); };
+
+            const btnDup = document.createElement('button');
+            btnDup.type = 'button';
+            btnDup.className = 'btn-action-icon';
+            btnDup.title = 'Duplicar página';
+            btnDup.textContent = '⧉';
+            btnDup.onclick = (e) => { e.stopPropagation(); duplicatePageCard(pageObj, visualNode); };
+
+            const btnDelete = document.createElement('button');
+            btnDelete.type = 'button';
+            btnDelete.className = 'btn-action-icon btn-action-delete';
+            btnDelete.title = 'Excluir página';
+            btnDelete.textContent = '🗑️';
+            btnDelete.onclick = (e) => { e.stopPropagation(); removePage(pageObj, card); };
+
+            actions.appendChild(btnRotateCcw);
+            actions.appendChild(btnRotateCw);
+            actions.appendChild(btnDup);
+            actions.appendChild(btnDelete);
+
+            card.appendChild(badge);
+            card.appendChild(thumbWrap);
+            card.appendChild(origHint);
+            card.appendChild(actions);
+
+            return card;
+        }
+
+        function duplicatePageCard(srcObj, srcCanvas) {
+            const cloneCanvas = document.createElement('canvas');
+            cloneCanvas.width = srcCanvas.width || 140;
+            cloneCanvas.height = srcCanvas.height || 195;
+            cloneCanvas.className = 'thumb-canvas';
+            if (srcCanvas.tagName === 'CANVAS') {
+                cloneCanvas.getContext('2d').drawImage(srcCanvas, 0, 0);
+            }
+            cloneCanvas.style.transform = `rotate(${srcObj.rotation}deg)`;
+
+            const newObj = {
+                id: nextCardId++,
+                originalIndex: srcObj.originalIndex,
+                blank: srcObj.blank,
+                rotation: srcObj.rotation,
+                origLabel: srcObj.origLabel + ' (cópia)',
+                element: null
+            };
+            const idx = pagesData.indexOf(srcObj);
+            const card = createPageCard(newObj, cloneCanvas, idx + 2);
+            newObj.element = card;
+
+            if (srcObj.element.nextSibling) {
+                srcObj.element.parentNode.insertBefore(card, srcObj.element.nextSibling);
+            } else {
+                srcObj.element.parentNode.appendChild(card);
+            }
+            pagesData.splice(idx + 1, 0, newObj);
+            updatePageBadges();
+        }
+
+        function addBlankPageCard() {
+            const canvas = document.createElement('canvas');
+            canvas.width = 140;
+            canvas.height = 195;
+            canvas.className = 'thumb-canvas';
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, 140, 195);
+            ctx.strokeStyle = '#cbd5e1';
+            ctx.strokeRect(2, 2, 136, 191);
+            ctx.fillStyle = '#94a3b8';
+            ctx.font = '12px Segoe UI, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('Página em Branco', 70, 100);
+
+            const pageObj = {
+                id: nextCardId++,
+                originalIndex: -1,
+                blank: true,
+                rotation: 0,
+                origLabel: 'Folha em branco',
+                element: null
+            };
+            const card = createPageCard(pageObj, canvas, pagesData.length + 1);
+            pageObj.element = card;
+            pagesData.push(pageObj);
+            document.getElementById('pagesGrid').appendChild(card);
+            updatePageBadges();
+        }
+
+        function rotatePage(pageObj, deg, visualNode) {
+            pageObj.rotation = (pageObj.rotation + deg + 360) % 360;
+            visualNode.style.transform = `rotate(${pageObj.rotation}deg)`;
+        }
+
+        function rotateAll(deg) {
+            pagesData.forEach(p => {
+                const canvas = p.element.querySelector('.thumb-canvas');
+                if (canvas) rotatePage(p, deg, canvas);
+            });
+        }
+
+        function reverseOrder() {
+            pagesData.reverse();
+            const grid = document.getElementById('pagesGrid');
+            pagesData.forEach(p => grid.appendChild(p.element));
+            updatePageBadges();
+        }
+
+        function removePage(pageObj, card) {
+            card.remove();
+            pagesData = pagesData.filter(p => p !== pageObj);
+            updatePageBadges();
+        }
+
+        function updatePageBadges() {
+            document.getElementById('pagesCountBadge').textContent = pagesData.length;
+            pagesData.forEach((p, idx) => {
+                const badge = p.element.querySelector('.page-number-badge');
+                if (badge) badge.textContent = `Pág ${idx + 1}`;
+            });
+        }
+
+        // Drag & Drop 2D preciso para grades com múltiplas linhas e colunas
+        function enableDragAndDropGrid() {
+            if (gridBound) return;
+            gridBound = true;
+
+            const grid = document.getElementById('pagesGrid');
+            let draggedCard = null;
+
+            grid.addEventListener('dragstart', (e) => {
+                draggedCard = e.target.closest('.page-card');
+                if (draggedCard) draggedCard.classList.add('dragging');
+            });
+
+            grid.addEventListener('dragend', () => {
+                if (draggedCard) draggedCard.classList.remove('dragging');
+                draggedCard = null;
+                reorderPagesDataFromDOM();
+            });
+
+            grid.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                if (!draggedCard) return;
+
+                const target = e.target.closest('.page-card:not(.dragging)');
+                if (!target) return;
+
+                const box = target.getBoundingClientRect();
+                const insertAfter = (e.clientX - box.left) > box.width / 2;
+                if (insertAfter) {
+                    grid.insertBefore(draggedCard, target.nextSibling);
+                } else {
+                    grid.insertBefore(draggedCard, target);
+                }
+            });
+        }
+
+        function reorderPagesDataFromDOM() {
+            const cards = [...document.querySelectorAll('#pagesGrid .page-card')];
+            const mapById = new Map(pagesData.map(p => [String(p.id), p]));
+            pagesData = cards.map(c => mapById.get(c.dataset.cardId)).filter(Boolean);
+            updatePageBadges();
+        }
+
+        function resetOrganize() {
+            currentFile = null;
+            pagesData = [];
+            document.getElementById('organizeInput').value = '';
+            document.getElementById('organizeDropzone').style.display = 'block';
+            document.getElementById('organizeControls').style.display = 'none';
+            document.getElementById('saveContainer').style.display = 'none';
+            document.getElementById('pagesGrid').textContent = '';
+            document.getElementById('organizeDownload').textContent = '';
+            document.getElementById('organizeProgress').style.display = 'none';
+        }
+
+        async function saveOrganizedPdf() {
+            if (!currentFile || pagesData.length === 0) {
+                return showToast('Mantenha pelo menos 1 página para salvar.', 'warning');
+            }
+
+            startProcessing('organize', 'Gerando PDF organizado...');
+            const instructions = pagesData.map(p => (
+                p.blank ? { blank: true, rotate: p.rotation } : { page: p.originalIndex, rotate: p.rotation }
+            ));
+
+            const serverInfo = await PdfBridge.checkServer();
+            if (serverInfo && serverInfo.status === 'online') {
+                try {
+                    const fd = new FormData();
+                    fd.append('file', currentFile);
+                    fd.append('instructions', JSON.stringify(instructions));
+
+                    const { data, downloadUrl } = await PdfBridge.runTask('/organize', fd, {
+                        onProgress: (p, msg) => updateProgress('organize', p, msg)
+                    });
+
+                    document.getElementById('organizeBtn').disabled = false;
+                    updateProgress('organize', 100, data.detail || 'Concluído!');
+
+                    const dlArea = document.getElementById('organizeDownload');
+                    dlArea.textContent = '';
+                    const a = document.createElement('a');
+                    a.href = downloadUrl;
+                    a.download = data.filename || `organizado_${currentFile.name}`;
+                    a.className = 'download-btn-banner';
+                    a.textContent = `📥 Baixar ${data.filename || 'PDF Organizado'}`;
+                    dlArea.appendChild(a);
+
+                    showToast('PDF organizado com sucesso!', 'success');
+                    return;
+                } catch (e) {
+                    finishProcessing('organize', null, null, 'Erro: ' + e.message);
+                    return;
+                }
+            }
+
+            // Fallback 100% Offline no Navegador usando pdf-lib
+            try {
+                const srcDoc = await PDFLib.PDFDocument.load(await currentFile.arrayBuffer());
+                const outDoc = await PDFLib.PDFDocument.create();
+                const firstSize = srcDoc.getPageCount() > 0 ? srcDoc.getPage(0).getSize() : { width: 595, height: 842 };
+
+                for (let i = 0; i < instructions.length; i++) {
+                    const inst = instructions[i];
+                    updateProgress('organize', Math.round(((i + 1) / instructions.length) * 90), `Montando página ${i + 1}/${instructions.length} offline...`);
+                    if (inst.blank) {
+                        const pg = outDoc.addPage([firstSize.width, firstSize.height]);
+                        if (inst.rotate) pg.setRotation(PDFLib.degrees(inst.rotate));
+                    } else {
+                        const [copied] = await outDoc.copyPages(srcDoc, [inst.page]);
+                        const curAngle = copied.getRotation().angle || 0;
+                        if (inst.rotate) copied.setRotation(PDFLib.degrees((curAngle + inst.rotate) % 360));
+                        outDoc.addPage(copied);
+                    }
+                }
+
+                const outBytes = await outDoc.save();
+                finishProcessing('organize', new Blob([outBytes], { type: 'application/pdf' }), `organizado_${currentFile.name}`, 'PDF organizado offline!');
+                showToast('PDF organizado offline!', 'success');
+            } catch (err) {
+                finishProcessing('organize', null, null, 'Erro: ' + err.message);
+            }
+        }
+    </script>
+</body>
+
+</html>

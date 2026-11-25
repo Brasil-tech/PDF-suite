@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Segurança & Marca D'Água - PDF Suite Pro</title>
+
+    <link rel="stylesheet" href="../css/style.css">
+    <script src="../js/vendor/pdf-lib.min.js"></script>
+
+    <style>
+        .pwd-field-wrap {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+        .pwd-field-wrap input {
+            width: 100%;
+            padding-right: 44px;
+        }
+        .pwd-toggle-btn {
+            position: absolute;
+            right: 8px;
+            background: transparent !important;
+            box-shadow: none !important;
+            color: #64748b !important;
+            padding: 6px 8px !important;
+            font-size: 16px !important;
+        }
+        .pwd-toggle-btn:hover {
+            color: var(--primary) !important;
+            transform: none !important;
+        }
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 16px;
+            margin: 16px 0;
+        }
+        .field-label {
+            display: block;
+            font-size: 13px;
+            font-weight: 700;
+            color: #334155;
+            margin-bottom: 6px;
+        }
+        .wm-layout {
+            display: grid;
+            grid-template-columns: 1fr 240px;
+            gap: 24px;
+            align-items: start;
+        }
+        @media (max-width: 860px) {
+            .wm-layout {
+                grid-template-columns: 1fr;
+            }
+        }
+        .wm-live-sheet {
+            width: 220px;
+            height: 310px;
+            margin: 0 auto;
+            background: white;
+            border: 2px solid #cbd5e1;
+            border-radius: 8px;
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.08);
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+        }
+        .wm-fake-lines {
+            position: absolute;
+            inset: 22px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            pointer-events: none;
+        }
+        .wm-fake-lines span {
+            height: 6px;
+            border-radius: 3px;
+            background: #f1f5f9;
+        }
+        .wm-preview-stamp {
+            position: relative;
+            z-index: 2;
+            font-weight: 800;
+            text-align: center;
+            pointer-events: none;
+            word-break: break-word;
+            transition: all 0.2s ease;
+        }
+        .file-selected-pill {
+            display: none;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px 16px;
+            background: #eff6ff;
+            border: 1px solid #bfdbfe;
+            border-radius: 10px;
+            margin-bottom: 16px;
+            font-size: 13.5px;
+            color: #1e3a8a;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <div class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <button class="toggle-btn" onclick="toggleSidebar()" title="Menu">☰</button>
+                <h1>📄 PDF Suite Pro</h1>
+                <p>Ferramentas profissionais</p>
+            </div>
+            <nav class="sidebar-nav"></nav>
+        </div>
+
+        <div class="content-area">
+            <div class="content-breadcrumb">
+                🛡️ Segurança (Criptografia AES-256) & Marca D'Água
+            </div>
+
+            <div style="margin-top: 32px;">
+                <div class="tabs tabs-horizontal">
+                    <button class="tab active" onclick="switchTool('protect', this)">🔒 Proteger com Senha</button>
+                    <button class="tab" onclick="switchTool('unlock', this)">🔓 Desbloquear PDF</button>
+                    <button class="tab" onclick="switchTool('watermark', this)">🏷️ Marca D'Água</button>
+                </div>
+
+                <!-- 1. PROTEGER PDF -->
+                <div class="tool-section" id="protect">
+                    <div class="card">
+                        <div class="tool-header">
+                            <h2>🔒 Proteger PDF com Criptografia AES-256</h2>
+                            <p>Adicione senha de abertura real e controle permissões de impressão e cópia de texto.</p>
+                        </div>
+
+                        <input id="protectInput" type="file" accept=".pdf" style="display:none;" />
+                        <div class="suite-dropzone" id="protectDropzone">
+                            <div class="suite-dropzone-icon">🔐</div>
+                            <h3>Arraste o PDF aqui ou clique para selecionar</h3>
+                            <p>Criptografia forte AES-256 processada localmente no seu computador</p>
+                            <span class="browse-pill">Escolher PDF</span>
+                        </div>
+                        <div class="file-selected-pill" id="protectFileBadge"></div>
+
+                        <div class="options">
+                            <div class="form-grid">
+                                <div>
+                                    <label class="field-label" for="protectPassword">Senha para Abrir o PDF *</label>
+                                    <div class="pwd-field-wrap">
+                                        <input type="password" id="protectPassword" placeholder="Digite uma senha segura" />
+                                        <button type="button" class="pwd-toggle-btn" onclick="togglePwd('protectPassword')" title="Mostrar/Ocultar senha">👁️</button>
+                                    </div>
+                                </div>
+                                <div>
+                                    <label class="field-label" for="protectOwnerPassword">Senha de Permissões (Opcional)</label>
+                                    <div class="pwd-field-wrap">
+                                        <input type="password" id="protectOwnerPassword" placeholder="Padrão: igual à senha principal" />
+                                        <button type="button" class="pwd-toggle-btn" onclick="togglePwd('protectOwnerPassword')" title="Mostrar/Ocultar senha">👁️</button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div style="display: flex; gap: 24px; flex-wrap: wrap; margin-top: 12px;">
+                                <label style="display: inline-flex; align-items: center; gap: 8px; font-size: 13.5px; font-weight: 600; cursor: pointer;">
+                                    <input type="checkbox" id="protectAllowPrint" checked style="width: 17px; height: 17px;" />
+                                    Permitir impressão do documento
+                                </label>
+                                <label style="display: inline-flex; align-items: center; gap: 8px; font-size: 13.5px; font-weight: 600; cursor: pointer;">
+                                    <input type="checkbox" id="protectAllowCopy" style="width: 17px; height: 17px;" />
+                                    Permitir cópia e extração de texto
+                                </label>
+                            </div>
+                        </div>
+
+                        <button id="protectBtn" class="action-btn-full" onclick="runProtect()" disabled>🔒 Criptografar e Proteger PDF</button>
+
+                        <div class="progress-wrap" id="protectProgress" style="display:none;">
+                            <div class="progress"><span id="protectProgressBar"></span></div>
+                            <div class="status" id="protectStatus"></div>
+                        </div>
+                        <div id="protectDownload" class="download-links"></div>
+                    </div>
+                </div>
+
+                <!-- 2. DESBLOQUEAR PDF -->
+                <div class="tool-section" id="unlock" style="display:none;">
+                    <div class="card">
+                        <div class="tool-header">
+                            <h2>🔓 Desbloquear PDF</h2>
+                            <p>Remova permanentemente a senha e as restrições de um PDF do qual você possui a senha.</p>
+                        </div>
+
+                        <input id="unlockInput" type="file" accept=".pdf" style="display:none;" />
+                        <div class="suite-dropzone" id="unlockDropzone">
+                            <div class="suite-dropzone-icon">🔓</div>
+                            <h3>Arraste o PDF protegido aqui</h3>
+                            <p>Gera uma nova cópia limpa sem solicitar senha ao abrir</p>
+                            <span class="browse-pill">Escolher PDF Protegido</span>
+                        </div>
+                        <div class="file-selected-pill" id="unlockFileBadge"></div>
+
+                        <div class="options">
+                            <label class="field-label" for="unlockPassword">Senha Atual do Arquivo PDF</label>
+                            <div class="pwd-field-wrap">
+                                <input type="password" id="unlockPassword" placeholder="Digite a senha atual do PDF (deixe vazio se tiver apenas restrição de edição)" />
+                                <button type="button" class="pwd-toggle-btn" onclick="togglePwd('unlockPassword')" title="Mostrar/Ocultar senha">👁️</button>
+                            </div>
+                        </div>
+
+                        <button id="unlockBtn" class="action-btn-full" onclick="runUnlock()" disabled>🔓 Remover Senha do PDF</button>
+
+                        <div class="progress-wrap" id="unlockProgress" style="display:none;">
+                            <div class="progress"><span id="unlockProgressBar"></span></div>
+                            <div class="status" id="unlockStatus"></div>
+                        </div>
+                        <div id="unlockDownload" class="download-links"></div>
+                    </div>
+                </div>
+
+                <!-- 3. MARCA D'ÁGUA -->
+                <div class="tool-section" id="watermark" style="display:none;">
+                    <div class="card">
+                        <div class="tool-header">
+                            <h2>🏷️ Marca D'Água em Todas as Páginas</h2>
+                            <p>Aplique texto personalizado ou logotipo com controle de transparência, posição e repetição.</p>
+                        </div>
+
+                        <input id="watermarkInput" type="file" accept=".pdf" style="display:none;" />
+                        <div class="suite-dropzone" id="watermarkDropzone">
+                            <div class="suite-dropzone-icon">🏷️</div>
+                            <h3>Arraste o PDF para aplicar Marca D'Água</h3>
+                            <p>Funciona via motor Python ou offline no navegador (modo texto)</p>
+                            <span class="browse-pill">Escolher PDF</span>
+                        </div>
+                        <div class="file-selected-pill" id="watermarkFileBadge"></div>
+
+                        <div class="wm-layout">
+                            <div class="options" style="margin: 0;">
+                                <div class="form-grid" style="margin-top: 0;">
+                                    <div>
+                                        <label class="field-label" for="wmType">Tipo de Marca D'Água</label>
+                                        <select id="wmType" onchange="updateWmUI()" style="width:100%; padding:10px; border-radius:8px; border:2px solid var(--border-color);">
+                                            <option value="text" selected>Texto Personalizado</option>
+                                            <option value="image">Imagem / Logotipo (PNG/JPG)</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label class="field-label" for="wmPosition">Posição na Página</label>
+                                        <select id="wmPosition" onchange="updateWmPreview()" style="width:100%; padding:10px; border-radius:8px; border:2px solid var(--border-color);">
+                                            <option value="diagonal" selected>Diagonal Central (45°)</option>
+                                            <option value="mosaic">Mosaico Repetido (Anti-cópia)</option>
+                                            <option value="center">Horizontal Central</option>
+                                            <option value="header">Cabeçalho Superior</option>
+                                            <option value="footer">Rodapé Inferior</option>
+                                        </select>
+                                    </div>
+                                </div>
+
+                                <div id="wmTextGroup">
+                                    <label class="field-label" for="watermarkText">Texto da Marca D'Água</label>
+                                    <input type="text" id="watermarkText" value="CONFIDENCIAL" oninput="updateWmPreview()" style="width:100%;" />
+
+                                    <div class="form-grid">
+                                        <div>
+                                            <label class="field-label" for="wmFontSize">Tamanho da Fonte: <span id="wmFontSizeVal">44</span>pt</label>
+                                            <input type="range" id="wmFontSize" min="18" max="96" value="44" oninput="document.getElementById('wmFontSizeVal').textContent=this.value; updateWmPreview();" style="width:100%;" />
+                                        </div>
+                                        <div>
+                                            <label class="field-label" for="wmColor">Cor do Texto</label>
+                                            <input type="color" id="wmColor" value="#1e40af" oninput="updateWmPreview()" style="width:100%; height:40px; border-radius:8px; border:1px solid #cbd5e1; cursor:pointer;" />
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div id="wmImageGroup" style="display:none; margin-top: 12px;">
+                                    <label class="field-label" for="wmImageInput">Selecione o Logotipo / Imagem (PNG transparente recomendado)</label>
+                                    <input type="file" id="wmImageInput" accept="image/*" />
+                                </div>
+
+                                <div style="margin-top: 12px;">
+                                    <label class="field-label" for="wmOpacity">Opacidade / Transparência: <span id="wmOpacityVal">25%</span></label>
+                                    <input type="range" id="wmOpacity" min="8" max="85" value="25" oninput="document.getElementById('wmOpacityVal').textContent=this.value+'%'; updateWmPreview();" style="width:100%;" />
+                                </div>
+                            </div>
+
+                            <div style="text-align: center;">
+                                <div style="font-size: 12px; font-weight: 700; color: #64748b; margin-bottom: 8px; text-transform: uppercase;">Prévia na Página</div>
+                                <div class="wm-live-sheet" id="wmLiveSheet">
+                                    <div class="wm-fake-lines">
+                                        <span style="width: 65%"></span>
+                                        <span style="width: 92%"></span>
+                                        <span style="width: 88%"></span>
+                                        <span style="width: 78%"></span>
+                                        <span style="width: 95%"></span>
+                                        <span style="width: 60%"></span>
+                                        <span style="width: 90%"></span>
+                                        <span style="width: 84%"></span>
+                                        <span style="width: 70%"></span>
+                                    </div>
+                                    <div class="wm-preview-stamp" id="wmPreviewStamp">CONFIDENCIAL</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div style="margin-top: 22px;">
+                            <button id="watermarkBtn" class="action-btn-full" onclick="runWatermark()" disabled>🏷️ Aplicar Marca D'Água no PDF</button>
+                        </div>
+
+                        <div class="progress-wrap" id="watermarkProgress" style="display:none;">
+                            <div class="progress"><span id="watermarkProgressBar"></span></div>
+                            <div class="status" id="watermarkStatus"></div>
+                        </div>
+                        <div id="watermarkDownload" class="download-links"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="../js/shared.js"></script>
+    <script>
+        const stateFiles = { protect: null, unlock: null, watermark: null };
+
+        function switchTool(id, btn) {
+            document.querySelectorAll('.tool-section').forEach(el => el.style.display = 'none');
+            document.getElementById(id).style.display = 'block';
+            document.querySelectorAll('.tab').forEach(el => el.classList.remove('active'));
+            btn.classList.add('active');
+        }
+
+        function togglePwd(inputId) {
+            const el = document.getElementById(inputId);
+            el.type = el.type === 'password' ? 'text' : 'password';
+        }
+
+        function setToolFile(toolKey, file) {
+            if (!file || !file.name.toLowerCase().endsWith('.pdf')) {
+                showToast('Selecione um arquivo PDF válido.', 'warning');
+                return;
+            }
+            stateFiles[toolKey] = file;
+            const badge = document.getElementById(`${toolKey}FileBadge`);
+            const dz = document.getElementById(`${toolKey}Dropzone`);
+            const btn = document.getElementById(`${toolKey}Btn`);
+
+            dz.style.display = 'none';
+            badge.style.display = 'flex';
+            badge.innerHTML = `
+                <span>📄 <strong>${escapeHtml(file.name)}</strong> (${formatFileSize(file.size)})</span>
+                <button type="button" onclick="clearToolFile('${toolKey}')" style="background:transparent;box-shadow:none;color:#1e40af;padding:4px 10px;font-size:13px;">Trocar arquivo</button>
+            `;
+            btn.disabled = false;
+            clearErrorMessage(toolKey);
+            const dl = document.getElementById(`${toolKey}Download`);
+            if (dl) dl.textContent = '';
+        }
+
+        function clearToolFile(toolKey) {
+            stateFiles[toolKey] = null;
+            document.getElementById(`${toolKey}Input`).value = '';
+            document.getElementById(`${toolKey}Dropzone`).style.display = 'block';
+            document.getElementById(`${toolKey}FileBadge`).style.display = 'none';
+            document.getElementById(`${toolKey}Btn`).disabled = true;
+            document.getElementById(`${toolKey}Progress`).style.display = 'none';
+            document.getElementById(`${toolKey}Download`).textContent = '';
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            ['protect', 'unlock', 'watermark'].forEach(key => {
+                bindDropzone(
+                    document.getElementById(`${key}Dropzone`),
+                    document.getElementById(`${key}Input`),
+                    files => setToolFile(key, files[0])
+                );
+            });
+            updateWmPreview();
+        });
+
+        async function runProtect() {
+            const file = stateFiles.protect;
+            const pwd = document.getElementById('protectPassword').value.trim();
+            const ownerPwd = document.getElementById('protectOwnerPassword').value.trim();
+            if (!file) return showToast('Selecione um arquivo PDF primeiro.', 'warning');
+            if (!pwd) return showToast('Digite uma senha para proteger o PDF.', 'warning');
+
+            startProcessing('protect', 'Enviando para criptografia AES-256...');
+            try {
+                const fd = new FormData();
+                fd.append('file', file);
+                fd.append('password', pwd);
+                fd.append('owner_password', ownerPwd);
+                fd.append('allow_print', document.getElementById('protectAllowPrint').checked ? 'true' : 'false');
+                fd.append('allow_copy', document.getElementById('protectAllowCopy').checked ? 'true' : 'false');
+
+                const { data, downloadUrl } = await PdfBridge.runTask('/protect', fd, {
+                    onProgress: (p, msg) => updateProgress('protect', p, msg)
+                });
+
+                updateProgress('protect', 100, data.detail || 'PDF protegido com sucesso!');
+                document.getElementById('protectBtn').disabled = false;
+                renderServerDownload('protectDownload', downloadUrl, data.filename || `protegido_${file.name}`, '📥 Baixar PDF Protegido (AES-256)');
+                showToast('PDF criptografado com AES-256!', 'success');
+            } catch (e) {
+                finishProcessing('protect', null, null, 'Erro: ' + e.message);
+            }
+        }
+
+        async function runUnlock() {
+            const file = stateFiles.unlock;
+            const pwd = document.getElementById('unlockPassword').value;
+            if (!file) return showToast('Selecione o PDF protegido.', 'warning');
+
+            startProcessing('unlock', 'Removendo criptografia e restrições...');
+            try {
+                const fd = new FormData();
+                fd.append('file', file);
+                fd.append('password', pwd);
+
+                const { data, downloadUrl } = await PdfBridge.runTask('/unlock', fd, {
+                    onProgress: (p, msg) => updateProgress('unlock', p, msg)
+                });
+
+                updateProgress('unlock', 100, data.detail || 'PDF desbloqueado!');
+                document.getElementById('unlockBtn').disabled = false;
+                renderServerDownload('unlockDownload', downloadUrl, data.filename || `desbloqueado_${file.name}`, '📥 Baixar PDF Desbloqueado');
+                showToast('Senha removida com sucesso!', 'success');
+            } catch (e) {
+                finishProcessing('unlock', null, null, 'Erro: ' + e.message);
+            }
+        }
+
+        function updateWmUI() {
+            const type = document.getElementById('wmType').value;
+            document.getElementById('wmTextGroup').style.display = type === 'text' ? 'block' : 'none';
+            document.getElementById('wmImageGroup').style.display = type === 'image' ? 'block' : 'none';
+            updateWmPreview();
+        }
+
+        function updateWmPreview() {
+            const stamp = document.getElementById('wmPreviewStamp');
+            const sheet = document.getElementById('wmLiveSheet');
+            const type = document.getElementById('wmType').value;
+            const pos = document.getElementById('wmPosition').value;
+            const opacity = parseInt(document.getElementById('wmOpacity').value, 10) / 100;
+            const color = document.getElementById('wmColor').value;
+            const fs = Math.max(11, Math.round(parseInt(document.getElementById('wmFontSize').value, 10) * 0.42));
+            const txt = document.getElementById('watermarkText').value.trim() || 'CONFIDENCIAL';
+
+            sheet.style.alignItems = pos === 'header' ? 'flex-start' : (pos === 'footer' ? 'flex-end' : 'center');
+            stamp.style.opacity = opacity;
+            stamp.style.color = color;
+            stamp.style.fontSize = fs + 'px';
+
+            if (type === 'image') {
+                stamp.textContent = '🖼️ [Logotipo]';
+                stamp.style.transform = 'none';
+            } else if (pos === 'mosaic') {
+                stamp.textContent = `${txt}   ${txt}\n\n${txt}   ${txt}\n\n${txt}   ${txt}`;
+                stamp.style.whiteSpace = 'pre-line';
+                stamp.style.fontSize = Math.max(10, Math.round(fs * 0.65)) + 'px';
+                stamp.style.transform = 'rotate(-30deg)';
+            } else {
+                stamp.textContent = txt;
+                stamp.style.whiteSpace = 'normal';
+                stamp.style.transform = pos === 'diagonal' ? 'rotate(-45deg)' : 'none';
+            }
+        }
+
+        async function runWatermark() {
+            const file = stateFiles.watermark;
+            if (!file) return showToast('Selecione um arquivo PDF.', 'warning');
+
+            const wmType = document.getElementById('wmType').value;
+            const text = document.getElementById('watermarkText').value.trim() || 'CONFIDENCIAL';
+            const position = document.getElementById('wmPosition').value;
+            const opacity = parseInt(document.getElementById('wmOpacity').value, 10) / 100;
+            const fontSize = parseInt(document.getElementById('wmFontSize').value, 10);
+            const color = document.getElementById('wmColor').value;
+
+            startProcessing('watermark', 'Aplicando marca d\'água...');
+
+            const serverInfo = await PdfBridge.checkServer();
+            if (serverInfo && serverInfo.status === 'online') {
+                try {
+                    const fd = new FormData();
+                    fd.append('file', file);
+                    fd.append('wm_type', wmType);
+                    fd.append('text', text);
+                    fd.append('position', position);
+                    fd.append('opacity', String(opacity));
+                    fd.append('font_size', String(fontSize));
+                    fd.append('color', color);
+
+                    if (wmType === 'image') {
+                        const imgFile = document.getElementById('wmImageInput').files[0];
+                        if (!imgFile) {
+                            document.getElementById('watermarkBtn').disabled = false;
+                            document.getElementById('watermarkProgress').style.display = 'none';
+                            return showToast('Selecione uma imagem para a marca d\'água.', 'warning');
+                        }
+                        fd.append('wm_image', imgFile);
+                    }
+
+                    const { data, downloadUrl } = await PdfBridge.runTask('/watermark', fd, {
+                        onProgress: (p, msg) => updateProgress('watermark', p, msg)
+                    });
+
+                    updateProgress('watermark', 100, data.detail || 'Marca d\'água aplicada!');
+                    document.getElementById('watermarkBtn').disabled = false;
+                    renderServerDownload('watermarkDownload', downloadUrl, data.filename || `marcadagua_${file.name}`, '📥 Baixar PDF com Marca D\'Água');
+                    showToast('Marca d\'água aplicada em todas as páginas!', 'success');
+                    return;
+                } catch (e) {
+                    finishProcessing('watermark', null, null, 'Erro: ' + e.message);
+                    return;
+                }
+            }
+
+            // Fallback 100% Offline no Navegador usando pdf-lib (Modo Texto)
+            if (wmType === 'image') {
+                finishProcessing('watermark', null, null, 'Erro: Inicie o servidor local (iniciar_suite.bat) para marca d\'água com imagem.');
+                return;
+            }
+
+            try {
+                const bytes = await file.arrayBuffer();
+                const pdfDoc = await PDFLib.PDFDocument.load(bytes);
+                const font = await pdfDoc.embedFont(PDFLib.StandardFonts.HelveticaBold);
+                const hex = color.replace('#', '');
+                const r = parseInt(hex.substring(0, 2), 16) / 255;
+                const g = parseInt(hex.substring(2, 4), 16) / 255;
+                const b = parseInt(hex.substring(4, 6), 16) / 255;
+
+                const pages = pdfDoc.getPages();
+                pages.forEach((page, idx) => {
+                    const { width, height } = page.getSize();
+                    const tw = font.widthOfTextAtSize(text, fontSize);
+                    let x = (width - tw) / 2;
+                    let y = height / 2;
+                    let rotate = PDFLib.degrees(0);
+
+                    if (position === 'diagonal') {
+                        x = width / 2 - (tw * 0.35);
+                        y = height / 2 - (tw * 0.35);
+                        rotate = PDFLib.degrees(45);
+                    } else if (position === 'header') {
+                        y = height - 45;
+                    } else if (position === 'footer') {
+                        y = 28;
+                    }
+
+                    page.drawText(text, {
+                        x, y,
+                        size: fontSize,
+                        font,
+                        color: PDFLib.rgb(r, g, b),
+                        opacity,
+                        rotate
+                    });
+                    updateProgress('watermark', Math.round(((idx + 1) / pages.length) * 90), `Marcando página ${idx + 1}/${pages.length} offline...`);
+                });
+
+                const outBytes = await pdfDoc.save();
+                const blob = new Blob([outBytes], { type: 'application/pdf' });
+                finishProcessing('watermark', blob, `marcadagua_${file.name}`, 'Marca d\'água aplicada offline!');
+                showToast('Marca d\'água aplicada no navegador!', 'success');
+            } catch (err) {
+                finishProcessing('watermark', null, null, 'Erro: ' + err.message);
+            }
+        }
+
+        function renderServerDownload(containerId, url, filename, label) {
+            const container = document.getElementById(containerId);
+            container.textContent = '';
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            a.className = 'download-btn-banner';
+            a.textContent = label;
+            container.appendChild(a);
+        }
+    </script>
+</body>
+
+</html>

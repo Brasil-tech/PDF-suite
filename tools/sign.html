@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Assinar e Carimbar PDF - PDF Suite Pro</title>
+
+    <link rel="stylesheet" href="../css/style.css">
+    <script src="../js/vendor/pdf-lib.min.js"></script>
+    <script src="../js/vendor/pdf.min.js"></script>
+    <script>
+        if (window.pdfjsLib) {
+            pdfjsLib.GlobalWorkerOptions.workerSrc = "../js/vendor/pdf.worker.min.js";
+        }
+    </script>
+
+    <style>
+        .sign-layout {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 28px;
+            align-items: start;
+        }
+        @media (max-width: 980px) {
+            .sign-layout {
+                grid-template-columns: 1fr;
+            }
+        }
+        .stamp-selector-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(125px, 1fr));
+            gap: 10px;
+            margin-bottom: 14px;
+        }
+        .stamp-pill {
+            padding: 10px;
+            border: 2px dashed #dc2626;
+            border-radius: 8px;
+            color: #dc2626;
+            font-weight: 800;
+            font-size: 12.5px;
+            text-align: center;
+            cursor: pointer;
+            background: #fef2f2;
+            transition: all 0.18s;
+            user-select: none;
+        }
+        .stamp-pill:hover,
+        .stamp-pill.active {
+            background: #dc2626;
+            color: white;
+            border-style: solid;
+        }
+        .canvas-draw-box {
+            border: 2px dashed #cbd5e1;
+            border-radius: 12px;
+            background: white;
+            margin-bottom: 10px;
+            touch-action: none;
+            cursor: crosshair;
+            overflow: hidden;
+        }
+        .preview-stage-outer {
+            background: #e2e8f0;
+            border-radius: 14px;
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            border: 1px solid #cbd5e1;
+        }
+        .real-page-stage {
+            position: relative;
+            background: white;
+            box-shadow: 0 10px 24px rgba(0, 0, 0, 0.14);
+            border-radius: 4px;
+            overflow: hidden;
+            user-select: none;
+            max-width: 100%;
+        }
+        .movable-stamp {
+            position: absolute;
+            border: 2px dashed #dc2626;
+            color: #dc2626;
+            font-weight: 800;
+            font-size: 13px;
+            background: rgba(254, 242, 242, 0.88);
+            border-radius: 6px;
+            cursor: move;
+            user-select: none;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.15);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 4px;
+            box-sizing: border-box;
+        }
+        .stamp-resize-knob {
+            position: absolute;
+            right: -6px;
+            bottom: -6px;
+            width: 13px;
+            height: 13px;
+            background: #1e40af;
+            border: 2px solid white;
+            border-radius: 3px;
+            cursor: nwse-resize;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <div class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <button class="toggle-btn" onclick="toggleSidebar()" title="Menu">☰</button>
+                <h1>📄 PDF Suite Pro</h1>
+                <p>Ferramentas profissionais</p>
+            </div>
+            <nav class="sidebar-nav"></nav>
+        </div>
+
+        <div class="content-area">
+            <div class="content-breadcrumb">
+                ✍️ Assinatura Manuscrita, Imagem PNG e Carimbos Corporativos
+            </div>
+
+            <div style="margin-top: 30px;">
+                <div class="card" id="signTool">
+                    <div class="tool-header">
+                        <h2>✍️ Assinar ou Carimbar PDF com Preview Real</h2>
+                        <p>Posicione e redimensione sua assinatura ou carimbo diretamente sobre a visualização real da página escolhida.</p>
+                    </div>
+
+                    <input id="signPdfInput" type="file" accept=".pdf" style="display:none;" />
+                    <div class="suite-dropzone" id="signDropzone">
+                        <div class="suite-dropzone-icon">✍️</div>
+                        <h3>Arraste o arquivo PDF aqui ou clique para abrir</h3>
+                        <p>Suporta assinatura desenhada, upload de rubrica PNG transparente ou carimbo com data/hora</p>
+                        <span class="browse-pill">Escolher PDF para Assinar</span>
+                    </div>
+
+                    <div id="signWorkspace" style="display:none;">
+                        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; padding:12px 16px; background:#eff6ff; border:1px solid #bfdbfe; border-radius:10px; margin-bottom:22px;">
+                            <span id="signFileLabel" style="font-size:13.5px; color:#1e3a8a; font-weight:600;"></span>
+                            <button type="button" onclick="resetSignFile()" style="background:transparent;box-shadow:none;color:#1e40af;padding:4px 10px;font-size:13px;">Trocar PDF</button>
+                        </div>
+
+                        <div class="sign-layout">
+                            <!-- COLUNA ESQUERDA: CONFIGURAÇÕES -->
+                            <div>
+                                <div class="tabs tabs-horizontal" style="margin-bottom:16px;">
+                                    <button type="button" class="tab active" onclick="switchStampKind('text', this)">🏷️ Carimbo</button>
+                                    <button type="button" class="tab" onclick="switchStampKind('draw', this)">✍️ Desenhar</button>
+                                    <button type="button" class="tab" onclick="switchStampKind('image', this)">🖼️ Imagem PNG</button>
+                                </div>
+
+                                <!-- MODO 1: CARIMBO DE TEXTO -->
+                                <div id="panelStampText" class="options" style="margin-top:0;">
+                                    <label style="display:block; font-size:13px; font-weight:700; margin-bottom:8px;">Modelos Rápidos:</label>
+                                    <div class="stamp-selector-grid">
+                                        <div class="stamp-pill active" onclick="selectPresetStamp('APROVADO', '#15803d', this)">APROVADO</div>
+                                        <div class="stamp-pill" onclick="selectPresetStamp('PAGO', '#1e40af', this)">PAGO</div>
+                                        <div class="stamp-pill" onclick="selectPresetStamp('CONFIDENCIAL', '#dc2626', this)">CONFIDENCIAL</div>
+                                        <div class="stamp-pill" onclick="selectPresetStamp('RECEBIDO', '#0f766e', this)">RECEBIDO</div>
+                                        <div class="stamp-pill" onclick="selectPresetStamp('AUDITADO', '#6d28d9', this)">AUDITADO</div>
+                                        <div class="stamp-pill" onclick="selectPresetStamp('RECUSADO', '#b91c1c', this)">RECUSADO</div>
+                                    </div>
+
+                                    <div style="display:grid; grid-template-columns: 1fr 90px; gap:12px; margin-top:12px;">
+                                        <div>
+                                            <label style="display:block; font-size:13px; font-weight:700; margin-bottom:4px;">Texto do Carimbo</label>
+                                            <input type="text" id="customStampInput" value="APROVADO" oninput="onCustomStampInput()" style="width:100%;" />
+                                        </div>
+                                        <div>
+                                            <label style="display:block; font-size:13px; font-weight:700; margin-bottom:4px;">Cor</label>
+                                            <input type="color" id="stampColorPicker" value="#15803d" oninput="updateMovableStampVisual()" style="width:100%; height:42px; border-radius:8px; border:1px solid #cbd5e1; cursor:pointer;" />
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- MODO 2: DESENHAR ASSINATURA -->
+                                <div id="panelStampDraw" class="options" style="display:none; margin-top:0;">
+                                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                                        <label style="font-size:13px; font-weight:700;">Desenhe sua assinatura no quadro abaixo:</label>
+                                        <div style="display:flex; gap:8px; align-items:center;">
+                                            <input type="color" id="penSignColor" value="#1e3a8a" onchange="signCtx.strokeStyle = this.value" title="Cor da caneta" style="width:30px; height:28px; border:none; cursor:pointer;" />
+                                            <button type="button" onclick="clearSignCanvas()" style="padding:5px 12px; font-size:12px; background:white; color:#334155; border:1px solid #cbd5e1; box-shadow:none;">Limpar</button>
+                                        </div>
+                                    </div>
+                                    <div class="canvas-draw-box">
+                                        <canvas id="signCanvas" style="width: 100%; height: 155px; display: block;"></canvas>
+                                    </div>
+                                </div>
+
+                                <!-- MODO 3: UPLOAD DE IMAGEM -->
+                                <div id="panelStampImage" class="options" style="display:none; margin-top:0;">
+                                    <label style="display:block; font-size:13px; font-weight:700; margin-bottom:8px;">Selecione imagem da assinatura ou carimbo (PNG/JPG):</label>
+                                    <input type="file" id="stampImageInput" accept="image/*" onchange="handleStampImageUpload(event)" />
+                                </div>
+
+                                <!-- OPÇÕES GERAIS (PÁGINAS + DATA/HORA) -->
+                                <div class="options">
+                                    <label style="display:block; font-size:13px; font-weight:700; margin-bottom:8px;">Onde aplicar no PDF?</label>
+                                    <select id="pageModeSelect" onchange="onPageModeChange()" style="width:100%; padding:10px; border-radius:8px; border:2px solid var(--border-color); margin-bottom:12px;">
+                                        <option value="single" selected>Apenas na página exibida ao lado</option>
+                                        <option value="last">Apenas na última página do PDF</option>
+                                        <option value="first">Apenas na primeira página</option>
+                                        <option value="all">Em todas as páginas do documento</option>
+                                    </select>
+
+                                    <label style="display:inline-flex; align-items:center; gap:8px; font-size:13.5px; font-weight:600; cursor:pointer;">
+                                        <input type="checkbox" id="includeDateCheck" onchange="updateMovableStampVisual()" style="width:17px; height:17px;" />
+                                        Incluir carimbo de data e hora atual
+                                    </label>
+                                </div>
+
+                                <button id="signToolBtn" class="action-btn-full" onclick="applyStampProcess()">
+                                    ✍️ Aplicar e Gerar PDF Assinado
+                                </button>
+                            </div>
+
+                            <!-- COLUNA DIREITA: PREVIEW REAL DA PÁGINA -->
+                            <div class="preview-stage-outer">
+                                <div style="width:100%; display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                                    <span style="font-size:13px; font-weight:700; color:#334155;">Posicione e redimensione na página:</span>
+                                    <div style="display:flex; align-items:center; gap:6px;">
+                                        <button type="button" onclick="stepPreviewPage(-1)" style="padding:4px 10px; font-size:12px; background:white; color:#334155; border:1px solid #cbd5e1; box-shadow:none;">◀</button>
+                                        <span id="signPageIndicator" style="font-size:12.5px; font-weight:700; color:#1e293b;">Pág 1 / 1</span>
+                                        <button type="button" onclick="stepPreviewPage(1)" style="padding:4px 10px; font-size:12px; background:white; color:#334155; border:1px solid #cbd5e1; box-shadow:none;">▶</button>
+                                    </div>
+                                </div>
+
+                                <div class="real-page-stage" id="realPageStage">
+                                    <canvas id="signPreviewCanvas" style="display:block; max-width:100%;"></canvas>
+                                    <div class="movable-stamp" id="movableStamp">
+                                        <div id="movableStampContent">APROVADO</div>
+                                        <div class="stamp-resize-knob" id="stampResizeKnob" title="Redimensionar"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="progress-wrap" id="signToolProgress" style="display:none;">
+                        <div class="progress"><span id="signToolProgressBar"></span></div>
+                        <div class="status" id="signToolStatus"></div>
+                    </div>
+
+                    <div id="signToolDownload" class="download-links"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="../js/shared.js"></script>
+    <script>
+        let signPdfFile = null;
+        let signPdfDoc = null;
+        let previewPageNum = 1;
+
+        let currentStampType = 'text'; // 'text' | 'draw' | 'image'
+        let uploadedStampFile = null;
+        let uploadedStampDataUrl = null;
+        let hasDrawnStroke = false;
+
+        let signCanvas, signCtx;
+        let isDrawing = false;
+
+        // Coordenadas percentuais relativas à página real
+        let stampBox = { x_pct: 60, y_pct: 80, w_pct: 28, h_pct: 9 };
+
+        document.addEventListener('DOMContentLoaded', () => {
+            bindDropzone(
+                document.getElementById('signDropzone'),
+                document.getElementById('signPdfInput'),
+                files => loadSignPdf(files[0])
+            );
+            initSignCanvas();
+            initStampDragAndResize();
+        });
+
+        async function loadSignPdf(file) {
+            if (!file || !file.name.toLowerCase().endsWith('.pdf')) {
+                return showToast('Selecione um arquivo PDF válido.', 'warning');
+            }
+            signPdfFile = file;
+            document.getElementById('signDropzone').style.display = 'none';
+            document.getElementById('signWorkspace').style.display = 'block';
+            document.getElementById('signToolDownload').textContent = '';
+
+            const buf = await file.arrayBuffer();
+            signPdfDoc = await pdfjsLib.getDocument({ data: buf }).promise;
+            previewPageNum = 1;
+
+            document.getElementById('signFileLabel').textContent = `📄 ${file.name} (${formatFileSize(file.size)} • ${signPdfDoc.numPages} páginas)`;
+            resizeDrawingCanvas();
+            await renderPreviewPage();
+            syncMovableBoxToStage();
+            updateMovableStampVisual();
+        }
+
+        function resetSignFile() {
+            signPdfFile = null;
+            signPdfDoc = null;
+            document.getElementById('signPdfInput').value = '';
+            document.getElementById('signDropzone').style.display = 'block';
+            document.getElementById('signWorkspace').style.display = 'none';
+            document.getElementById('signToolProgress').style.display = 'none';
+            document.getElementById('signToolDownload').textContent = '';
+        }
+
+        async function renderPreviewPage() {
+            if (!signPdfDoc) return;
+            const page = await signPdfDoc.getPage(previewPageNum);
+            const unscaled = page.getViewport({ scale: 1.0 });
+            const targetWidth = Math.min(440, Math.max(280, document.querySelector('.preview-stage-outer').clientWidth - 36));
+            const scale = targetWidth / unscaled.width;
+            const viewport = page.getViewport({ scale });
+
+            const canvas = document.getElementById('signPreviewCanvas');
+            canvas.width = viewport.width;
+            canvas.height = viewport.height;
+            await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
+
+            document.getElementById('signPageIndicator').textContent = `Pág ${previewPageNum} / ${signPdfDoc.numPages}`;
+            syncMovableBoxToStage();
+        }
+
+        function stepPreviewPage(delta) {
+            if (!signPdfDoc) return;
+            const next = previewPageNum + delta;
+            if (next < 1 || next > signPdfDoc.numPages) return;
+            previewPageNum = next;
+            renderPreviewPage();
+        }
+
+        function onPageModeChange() {
+            if (!signPdfDoc) return;
+            const mode = document.getElementById('pageModeSelect').value;
+            if (mode === 'last') {
+                previewPageNum = signPdfDoc.numPages;
+                renderPreviewPage();
+            } else if (mode === 'first') {
+                previewPageNum = 1;
+                renderPreviewPage();
+            }
+        }
+
+        function switchStampKind(kind, btn) {
+            currentStampType = kind;
+            btn.parentElement.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            btn.classList.add('active');
+
+            document.getElementById('panelStampText').style.display = kind === 'text' ? 'block' : 'none';
+            document.getElementById('panelStampDraw').style.display = kind === 'draw' ? 'block' : 'none';
+            document.getElementById('panelStampImage').style.display = kind === 'image' ? 'block' : 'none';
+
+            if (kind === 'draw') {
+                setTimeout(resizeDrawingCanvas, 30);
+            }
+            updateMovableStampVisual();
+        }
+
+        function selectPresetStamp(text, hexColor, el) {
+            document.querySelectorAll('.stamp-pill').forEach(p => p.classList.remove('active'));
+            if (el) el.classList.add('active');
+            document.getElementById('customStampInput').value = text;
+            document.getElementById('stampColorPicker').value = hexColor;
+            updateMovableStampVisual();
+        }
+
+        function onCustomStampInput() {
+            document.querySelectorAll('.stamp-pill').forEach(p => p.classList.remove('active'));
+            updateMovableStampVisual();
+        }
+
+        function resizeDrawingCanvas() {
+            if (!signCanvas) return;
+            const rect = signCanvas.getBoundingClientRect();
+            if (rect.width > 0 && signCanvas.width !== Math.floor(rect.width)) {
+                signCanvas.width = Math.floor(rect.width);
+                signCanvas.height = 155;
+                signCtx.lineWidth = 2.8;
+                signCtx.lineCap = 'round';
+                signCtx.lineJoin = 'round';
+                signCtx.strokeStyle = document.getElementById('penSignColor').value;
+            }
+        }
+
+        function initSignCanvas() {
+            signCanvas = document.getElementById('signCanvas');
+            signCtx = signCanvas.getContext('2d');
+
+            const getPos = (evt) => {
+                const r = signCanvas.getBoundingClientRect();
+                const scaleX = signCanvas.width / (r.width || 1);
+                const scaleY = signCanvas.height / (r.height || 1);
+                return {
+                    x: (evt.clientX - r.left) * scaleX,
+                    y: (evt.clientY - r.top) * scaleY
+                };
+            };
+
+            const start = (evt) => {
+                resizeDrawingCanvas();
+                isDrawing = true;
+                hasDrawnStroke = true;
+                const p = getPos(evt);
+                signCtx.beginPath();
+                signCtx.strokeStyle = document.getElementById('penSignColor').value;
+                signCtx.lineWidth = 2.8;
+                signCtx.lineCap = 'round';
+                signCtx.moveTo(p.x, p.y);
+            };
+
+            const move = (evt) => {
+                if (!isDrawing) return;
+                const p = getPos(evt);
+                signCtx.lineTo(p.x, p.y);
+                signCtx.stroke();
+            };
+
+            const end = () => {
+                if (isDrawing) {
+                    isDrawing = false;
+                    updateMovableStampVisual();
+                }
+            };
+
+            signCanvas.addEventListener('mousedown', start);
+            signCanvas.addEventListener('mousemove', move);
+            window.addEventListener('mouseup', end);
+
+            signCanvas.addEventListener('touchstart', (e) => { start(e.touches[0]); e.preventDefault(); }, { passive: false });
+            signCanvas.addEventListener('touchmove', (e) => { move(e.touches[0]); e.preventDefault(); }, { passive: false });
+            signCanvas.addEventListener('touchend', end);
+        }
+
+        function clearSignCanvas() {
+            signCtx.clearRect(0, 0, signCanvas.width, signCanvas.height);
+            hasDrawnStroke = false;
+            updateMovableStampVisual();
+        }
+
+        function handleStampImageUpload(e) {
+            const f = e.target.files[0];
+            if (!f) return;
+            uploadedStampFile = f;
+            const reader = new FileReader();
+            reader.onload = (ev) => {
+                uploadedStampDataUrl = ev.target.result;
+                updateMovableStampVisual();
+            };
+            reader.readAsDataURL(f);
+        }
+
+        function updateMovableStampVisual() {
+            const box = document.getElementById('movableStamp');
+            const content = document.getElementById('movableStampContent');
+            const withDate = document.getElementById('includeDateCheck').checked;
+            const nowStr = new Date().toLocaleDateString('pt-BR');
+
+            content.textContent = '';
+
+            if (currentStampType === 'text') {
+                const txt = document.getElementById('customStampInput').value.trim() || 'APROVADO';
+                const col = document.getElementById('stampColorPicker').value;
+                box.style.borderColor = col;
+                box.style.color = col;
+                box.style.background = col + '18';
+
+                const main = document.createElement('div');
+                main.textContent = txt;
+                content.appendChild(main);
+                if (withDate) {
+                    const sub = document.createElement('div');
+                    sub.style.fontSize = '10px';
+                    sub.style.fontWeight = '600';
+                    sub.textContent = nowStr;
+                    content.appendChild(sub);
+                }
+            } else if (currentStampType === 'draw') {
+                box.style.borderColor = '#1e40af';
+                box.style.background = 'rgba(255,255,255,0.75)';
+                if (hasDrawnStroke) {
+                    const img = document.createElement('img');
+                    img.src = signCanvas.toDataURL('image/png');
+                    img.style.cssText = 'max-width:100%; max-height:100%; object-fit:contain; pointer-events:none;';
+                    content.appendChild(img);
+                } else {
+                    box.style.color = '#1e40af';
+                    content.textContent = '✍️ [Desenhe ao lado]';
+                }
+            } else if (currentStampType === 'image') {
+                box.style.borderColor = '#1e40af';
+                box.style.background = 'rgba(255,255,255,0.75)';
+                if (uploadedStampDataUrl) {
+                    const img = document.createElement('img');
+                    img.src = uploadedStampDataUrl;
+                    img.style.cssText = 'max-width:100%; max-height:100%; object-fit:contain; pointer-events:none;';
+                    content.appendChild(img);
+                } else {
+                    box.style.color = '#1e40af';
+                    content.textContent = '🖼️ [Envie PNG/JPG]';
+                }
+            }
+        }
+
+        function syncMovableBoxToStage() {
+            const stage = document.getElementById('realPageStage');
+            const stamp = document.getElementById('movableStamp');
+            const sw = stage.clientWidth || 360;
+            const sh = stage.clientHeight || 500;
+
+            stamp.style.left = ((stampBox.x_pct / 100) * sw) + 'px';
+            stamp.style.top = ((stampBox.y_pct / 100) * sh) + 'px';
+            stamp.style.width = ((stampBox.w_pct / 100) * sw) + 'px';
+            stamp.style.height = ((stampBox.h_pct / 100) * sh) + 'px';
+        }
+
+        function initStampDragAndResize() {
+            const stage = document.getElementById('realPageStage');
+            const stamp = document.getElementById('movableStamp');
+            const knob = document.getElementById('stampResizeKnob');
+
+            stamp.addEventListener('mousedown', (e) => {
+                if (e.target === knob) return;
+                e.preventDefault();
+                const startX = e.clientX;
+                const startY = e.clientY;
+                const startL = stamp.offsetLeft;
+                const startT = stamp.offsetTop;
+
+                function onMove(ev) {
+                    const nl = Math.max(0, Math.min(startL + (ev.clientX - startX), stage.clientWidth - stamp.offsetWidth));
+                    const nt = Math.max(0, Math.min(startT + (ev.clientY - startY), stage.clientHeight - stamp.offsetHeight));
+                    stamp.style.left = nl + 'px';
+                    stamp.style.top = nt + 'px';
+                    stampBox.x_pct = (nl / stage.clientWidth) * 100;
+                    stampBox.y_pct = (nt / stage.clientHeight) * 100;
+                }
+                function onUp() {
+                    window.removeEventListener('mousemove', onMove);
+                    window.removeEventListener('mouseup', onUp);
+                }
+                window.addEventListener('mousemove', onMove);
+                window.addEventListener('mouseup', onUp);
+            });
+
+            knob.addEventListener('mousedown', (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                const startX = e.clientX;
+                const startY = e.clientY;
+                const startW = stamp.offsetWidth;
+                const startH = stamp.offsetHeight;
+
+                function onResize(ev) {
+                    const nw = Math.max(54, Math.min(startW + (ev.clientX - startX), stage.clientWidth - stamp.offsetLeft));
+                    const nh = Math.max(26, Math.min(startH + (ev.clientY - startY), stage.clientHeight - stamp.offsetTop));
+                    stamp.style.width = nw + 'px';
+                    stamp.style.height = nh + 'px';
+                    stampBox.w_pct = (nw / stage.clientWidth) * 100;
+                    stampBox.h_pct = (nh / stage.clientHeight) * 100;
+                }
+                function onUp() {
+                    window.removeEventListener('mousemove', onResize);
+                    window.removeEventListener('mouseup', onUp);
+                }
+                window.addEventListener('mousemove', onResize);
+                window.addEventListener('mouseup', onUp);
+            });
+        }
+
+        async function applyStampProcess() {
+            if (!signPdfFile) return showToast('Selecione um arquivo PDF primeiro.', 'warning');
+            if (currentStampType === 'draw' && !hasDrawnStroke) {
+                return showToast('Desenhe sua assinatura no quadro antes de aplicar.', 'warning');
+            }
+            if (currentStampType === 'image' && !uploadedStampFile) {
+                return showToast('Selecione uma imagem PNG/JPG de assinatura ou carimbo.', 'warning');
+            }
+
+            startProcessing('signTool', 'Aplicando assinatura / carimbo no PDF...');
+
+            const stampText = document.getElementById('customStampInput').value.trim() || 'APROVADO';
+            const colorHex = document.getElementById('stampColorPicker').value;
+            const pageMode = document.getElementById('pageModeSelect').value;
+            const includeDate = document.getElementById('includeDateCheck').checked;
+
+            const serverInfo = await PdfBridge.checkServer();
+            if (serverInfo && serverInfo.status === 'online') {
+                try {
+                    const formData = new FormData();
+                    formData.append('file', signPdfFile);
+                    formData.append('stamp_type', currentStampType);
+                    formData.append('stamp_text', stampText);
+                    formData.append('color', colorHex);
+                    formData.append('page_mode', pageMode);
+                    formData.append('page_num', String(previewPageNum - 1));
+                    formData.append('x_pct', String(stampBox.x_pct));
+                    formData.append('y_pct', String(stampBox.y_pct));
+                    formData.append('w_pct', String(stampBox.w_pct));
+                    formData.append('h_pct', String(stampBox.h_pct));
+                    formData.append('include_date', includeDate ? 'true' : 'false');
+
+                    if (currentStampType === 'draw') {
+                        const blob = await new Promise(resolve => signCanvas.toBlob(resolve, 'image/png'));
+                        formData.append('stamp_file', blob, 'signature.png');
+                    } else if (currentStampType === 'image' && uploadedStampFile) {
+                        formData.append('stamp_file', uploadedStampFile);
+                    }
+
+                    const { data, downloadUrl } = await PdfBridge.runTask('/stamp', formData, {
+                        onProgress: (p, msg) => updateProgress('signTool', p, msg)
+                    });
+
+                    document.getElementById('signToolBtn').disabled = false;
+                    updateProgress('signTool', 100, data.detail || 'Assinatura aplicada!');
+
+                    const dlArea = document.getElementById('signToolDownload');
+                    dlArea.textContent = '';
+                    const a = document.createElement('a');
+                    a.href = downloadUrl;
+                    a.download = data.filename || `assinado_${signPdfFile.name}`;
+                    a.className = 'download-btn-banner';
+                    a.textContent = `📥 Baixar ${data.filename || 'PDF Assinado'}`;
+                    dlArea.appendChild(a);
+
+                    showToast('Documento assinado/carimbado com sucesso!', 'success');
+                    return;
+                } catch (e) {
+                    finishProcessing('signTool', null, null, 'Erro: ' + e.message);
+                    return;
+                }
+            }
+
+            // Fallback 100% Offline no Navegador usando pdf-lib
+            try {
+                const pdfDoc = await PDFLib.PDFDocument.load(await signPdfFile.arrayBuffer());
+                const pages = pdfDoc.getPages();
+                if (!pages.length) throw new Error('Documento PDF sem páginas.');
+
+                let targetIndices = [Math.max(0, Math.min(pages.length - 1, previewPageNum - 1))];
+                if (pageMode === 'all') targetIndices = pages.map((_, i) => i);
+                else if (pageMode === 'first') targetIndices = [0];
+                else if (pageMode === 'last') targetIndices = [pages.length - 1];
+
+                const fontBold = await pdfDoc.embedFont(PDFLib.StandardFonts.HelveticaBold);
+                const fontReg = await pdfDoc.embedFont(PDFLib.StandardFonts.Helvetica);
+                const now = new Date();
+                const dateStr = now.toLocaleDateString('pt-BR') + ' ' + now.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+
+                const cleanHex = colorHex.replace('#', '');
+                const cr = parseInt(cleanHex.slice(0, 2), 16) / 255;
+                const cg = parseInt(cleanHex.slice(2, 4), 16) / 255;
+                const cb = parseInt(cleanHex.slice(4, 6), 16) / 255;
+                const strokeCol = PDFLib.rgb(cr, cg, cb);
+                const fillCol = PDFLib.rgb(Math.min(1, cr * 0.12 + 0.88), Math.min(1, cg * 0.12 + 0.88), Math.min(1, cb * 0.12 + 0.88));
+
+                let embeddedImg = null;
+                if (currentStampType === 'draw') {
+                    const pngUrl = signCanvas.toDataURL('image/png');
+                    embeddedImg = await pdfDoc.embedPng(pngUrl);
+                } else if (currentStampType === 'image' && uploadedStampDataUrl) {
+                    const isJpg = /^data:image\/jpe?g/i.test(uploadedStampDataUrl);
+                    if (isJpg) {
+                        embeddedImg = await pdfDoc.embedJpg(uploadedStampDataUrl);
+                    } else if (/^data:image\/png/i.test(uploadedStampDataUrl)) {
+                        embeddedImg = await pdfDoc.embedPng(uploadedStampDataUrl);
+                    } else {
+                        const tmpImg = new Image();
+                        await new Promise((res, rej) => { tmpImg.onload = res; tmpImg.onerror = rej; tmpImg.src = uploadedStampDataUrl; });
+                        const tmpCanvas = document.createElement('canvas');
+                        tmpCanvas.width = tmpImg.naturalWidth || 300;
+                        tmpCanvas.height = tmpImg.naturalHeight || 120;
+                        tmpCanvas.getContext('2d').drawImage(tmpImg, 0, 0);
+                        embeddedImg = await pdfDoc.embedPng(tmpCanvas.toDataURL('image/png'));
+                    }
+                }
+
+                targetIndices.forEach((pIdx, step) => {
+                    const page = pages[pIdx];
+                    const { width: pw, height: ph } = page.getSize();
+                    const w = Math.max(36, (stampBox.w_pct / 100) * pw);
+                    const h = Math.max(20, (stampBox.h_pct / 100) * ph);
+                    const x = (stampBox.x_pct / 100) * pw;
+                    const y = Math.max(0, ph - ((stampBox.y_pct / 100) * ph) - h);
+
+                    if (currentStampType === 'text') {
+                        page.drawRectangle({ x, y, width: w, height: h, borderColor: strokeCol, borderWidth: 2, color: fillCol, opacity: 0.9 });
+                        const fs = Math.max(9, Math.min(18, Math.floor(h * (includeDate ? 0.3 : 0.4))));
+                        const tw = fontBold.widthOfTextAtSize(stampText, fs);
+                        const tx = x + Math.max(4, (w - tw) / 2);
+                        const ty = includeDate ? (y + h * 0.52) : (y + (h - fs) / 2 + 2);
+                        page.drawText(stampText, { x: tx, y: ty, size: fs, font: fontBold, color: strokeCol });
+                        if (includeDate) {
+                            const dfs = Math.max(7, Math.floor(fs * 0.62));
+                            const dtw = fontReg.widthOfTextAtSize(dateStr, dfs);
+                            page.drawText(dateStr, { x: x + Math.max(4, (w - dtw) / 2), y: y + 5, size: dfs, font: fontReg, color: strokeCol });
+                        }
+                    } else if (embeddedImg) {
+                        const availH = includeDate ? Math.max(12, h - 12) : h;
+                        const scale = Math.min(w / embeddedImg.width, availH / embeddedImg.height);
+                        const dw = embeddedImg.width * scale;
+                        const dh = embeddedImg.height * scale;
+                        const ix = x + (w - dw) / 2;
+                        const iy = (includeDate ? y + 12 : y) + (availH - dh) / 2;
+                        page.drawImage(embeddedImg, { x: ix, y: iy, width: dw, height: dh });
+                        if (includeDate) {
+                            const dtLabel = `Assinado em ${dateStr}`;
+                            const dtw = fontReg.widthOfTextAtSize(dtLabel, 7.5);
+                            page.drawText(dtLabel, { x: x + Math.max(2, (w - dtw) / 2), y: y + 2, size: 7.5, font: fontReg, color: PDFLib.rgb(0.25, 0.3, 0.4) });
+                        }
+                    }
+                    updateProgress('signTool', Math.round(((step + 1) / targetIndices.length) * 90), `Assinando página ${step + 1}/${targetIndices.length} offline...`);
+                });
+
+                const outBytes = await pdfDoc.save();
+                const outName = `${signPdfFile.name.replace(/\.pdf$/i, '')}_assinado.pdf`;
+                finishProcessing('signTool', new Blob([outBytes], { type: 'application/pdf' }), outName, 'Assinatura aplicada offline!');
+                showToast('Documento assinado offline no navegador!', 'success');
+            } catch (err) {
+                finishProcessing('signTool', null, null, 'Erro: ' + err.message);
+            }
+        }
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,1150 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Compactador ZIP Pro (Pastas & PDFs) - PDF Suite Pro</title>
+
+    <link rel="stylesheet" href="../css/style.css">
+
+    <style>
+        .drop-actions-row {
+            display: flex;
+            justify-content: center;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-top: 14px;
+        }
+
+        .picker-btn {
+            padding: 9px 18px !important;
+            font-size: 13px !important;
+            font-weight: 700 !important;
+            border-radius: 10px !important;
+            box-shadow: none !important;
+            border: 1.5px solid #cbd5e1 !important;
+            background: white !important;
+            color: #1e293b !important;
+            cursor: pointer;
+        }
+
+        .picker-btn.primary-outline {
+            border-color: var(--primary) !important;
+            color: var(--primary) !important;
+            background: #eff6ff !important;
+        }
+
+        .picker-btn:hover {
+            border-color: var(--primary) !important;
+            transform: translateY(-1px) !important;
+        }
+
+        .tree-box {
+            display: none;
+            background: white;
+            border: 1px solid #e2e8f0;
+            border-radius: 14px;
+            padding: 16px;
+            margin-bottom: 20px;
+        }
+
+        .tree-list {
+            max-height: 270px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            margin-top: 10px;
+        }
+
+        .tree-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 8px 12px;
+            border-radius: 8px;
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            font-size: 12.5px;
+        }
+
+        .tree-path {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            color: #1e293b;
+        }
+
+        .tree-dir {
+            color: #64748b;
+            font-weight: 500;
+        }
+
+        .pdf-pill {
+            display: inline-block;
+            background: #dbeafe;
+            color: #1e40af;
+            font-size: 10.5px;
+            font-weight: 800;
+            padding: 1px 7px;
+            border-radius: 999px;
+            margin-right: 6px;
+        }
+
+        .turbo-banner {
+            background: linear-gradient(135deg, #eff6ff 0%, #ecfdf5 100%);
+            border: 1.5px solid #93c5fd;
+            border-radius: 14px;
+            padding: 16px 20px;
+            margin-bottom: 18px;
+        }
+
+        .config-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+            gap: 16px;
+            margin-bottom: 16px;
+        }
+
+        .field-lbl {
+            display: block;
+            font-size: 13px;
+            font-weight: 700;
+            color: #334155;
+            margin-bottom: 6px;
+        }
+
+        .field-ctrl {
+            width: 100%;
+            padding: 10px 12px;
+            border-radius: 8px;
+            border: 2px solid var(--border-color);
+            background: white;
+            font-size: 13.5px;
+            color: #1e293b;
+        }
+
+        .switch-row {
+            display: inline-flex;
+            align-items: flex-start;
+            gap: 9px;
+            cursor: pointer;
+            font-size: 13px;
+            color: #1e293b;
+            user-select: none;
+        }
+
+        .switch-row input[type="checkbox"] {
+            width: 17px;
+            height: 17px;
+            margin-top: 2px;
+            accent-color: var(--primary);
+            flex-shrink: 0;
+        }
+
+        .pwd-wrap {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+
+        .pwd-wrap input {
+            width: 100%;
+            padding-right: 42px;
+        }
+
+        .pwd-eye {
+            position: absolute;
+            right: 6px;
+            background: transparent !important;
+            box-shadow: none !important;
+            color: #64748b !important;
+            padding: 4px 8px !important;
+            font-size: 15px !important;
+        }
+
+        .quick-vol-row {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+            margin-top: 8px;
+        }
+
+        .vol-chip {
+            padding: 4px 10px !important;
+            font-size: 11.5px !important;
+            font-weight: 700 !important;
+            border-radius: 999px !important;
+            border: 1px solid #cbd5e1 !important;
+            background: white !important;
+            color: #475569 !important;
+            box-shadow: none !important;
+        }
+
+        .vol-chip:hover {
+            border-color: var(--primary) !important;
+            color: var(--primary) !important;
+            transform: none !important;
+        }
+
+        .results-dark {
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+            color: white;
+            border-radius: 16px;
+            padding: 24px;
+            margin-top: 22px;
+            box-shadow: 0 18px 25px -5px rgba(0, 0, 0, 0.22);
+            display: none;
+        }
+
+        .metric-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 12px;
+            margin: 16px 0 20px;
+        }
+
+        .metric-card {
+            background: rgba(255, 255, 255, 0.06);
+            padding: 13px;
+            border-radius: 10px;
+        }
+
+        .vol-output-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+            background: rgba(255, 255, 255, 0.07);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            border-radius: 10px;
+            padding: 11px 14px;
+            margin-bottom: 8px;
+        }
+
+        .inspect-summary-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 12px;
+            margin-bottom: 18px;
+        }
+
+        .inspect-stat {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            padding: 12px 14px;
+        }
+
+        .inspect-stat small {
+            display: block;
+            font-size: 11.5px;
+            color: #64748b;
+            font-weight: 600;
+        }
+
+        .inspect-stat strong {
+            font-size: 17px;
+            color: #0f172a;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <div class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <button class="toggle-btn" onclick="toggleSidebar()" title="Recolher/Expandir Menu">☰</button>
+                <h1>📄 PDF Suite Pro</h1>
+                <p>Ferramentas profissionais</p>
+            </div>
+            <nav class="sidebar-nav"></nav>
+        </div>
+
+        <div class="content-area">
+            <div class="content-breadcrumb">
+                📦 Compactador ZIP Pro — Pastas Inteiras, Turbo PDF v4.0, Senha, Volumes & Extrator
+            </div>
+
+            <div style="margin-top: 30px;">
+                <div class="tabs tabs-horizontal">
+                    <button type="button" class="tab active" onclick="switchZipTab('createZipSec', this)">📦 Criar ZIP (Pastas &amp; PDFs)</button>
+                    <button type="button" class="tab" onclick="switchZipTab('inspectZipSec', this)">📂 Inspecionar, Extrair &amp; Re-otimizar ZIP</button>
+                </div>
+
+                <!-- =========================================================== -->
+                <!-- ABA 1: CRIAR ZIP INTELIGENTE (PASTAS, SUBPASTAS E PDFs)     -->
+                <!-- =========================================================== -->
+                <div class="zip-section" id="createZipSec">
+                    <div class="card" id="zipCreateCard">
+                        <div class="tool-header">
+                            <h2>📦 Compactar Pastas e PDFs em ZIP Pro</h2>
+                            <p>Arraste <strong>pastas completas</strong> (mantendo todas as subpastas) ou múltiplos PDFs. O modo <strong>Turbo PDF</strong> comprime os PDFs antes de zipar para alcançar reduções que o ZIP comum não consegue.</p>
+                        </div>
+
+                        <!-- Inputs ocultos: Pasta Completa e Arquivos Soltos -->
+                        <input id="folderInput" type="file" webkitdirectory directory multiple style="display:none;" />
+                        <input id="filesInput" type="file" multiple style="display:none;" />
+
+                        <!-- Dropzone Recursivo para Pastas e Arquivos -->
+                        <div class="suite-dropzone" id="zipCreateDropzone">
+                            <div class="suite-dropzone-icon">📁</div>
+                            <h3>Arraste Pastas Inteiras ou Arquivos/PDFs aqui</h3>
+                            <p>Você pode combinar várias pastas e arquivos soltos no mesmo pacote .ZIP</p>
+                            <div class="drop-actions-row">
+                                <button type="button" class="picker-btn primary-outline" onclick="event.stopPropagation(); document.getElementById('folderInput').click();">📁 Selecionar Pasta Completa</button>
+                                <button type="button" class="picker-btn" onclick="event.stopPropagation(); document.getElementById('filesInput').click();">📄 Adicionar PDFs / Arquivos</button>
+                            </div>
+                        </div>
+
+                        <!-- Lista / Árvore de Arquivos na Fila -->
+                        <div class="tree-box" id="zipTreeBox">
+                            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+                                <div id="zipQueueSummary" style="font-size:14px; font-weight:700; color:#0f172a;">0 arquivos</div>
+                                <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                                    <input type="text" id="zipTreeFilter" placeholder="Filtrar arquivos..." oninput="renderZipQueue()" style="padding:5px 10px; font-size:12.5px; width:170px;" />
+                                    <button type="button" class="picker-btn primary-outline" style="padding:5px 11px !important; font-size:12px !important;" onclick="document.getElementById('folderInput').click()">➕ Pasta</button>
+                                    <button type="button" class="picker-btn" style="padding:5px 11px !important; font-size:12px !important;" onclick="document.getElementById('filesInput').click()">➕ Arquivos</button>
+                                    <button type="button" onclick="clearZipQueue()" style="padding:5px 11px; font-size:12px; background:#fef2f2; color:#dc2626; border:1px solid #fecaca; border-radius:8px; box-shadow:none;">Limpar</button>
+                                </div>
+                            </div>
+                            <div class="tree-list" id="zipTreeList"></div>
+                        </div>
+
+                        <!-- Turbo PDF (Diferencial Principal) -->
+                        <div class="turbo-banner">
+                            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:14px;">
+                                <label class="switch-row" style="flex:1; min-width:260px;">
+                                    <input type="checkbox" id="zipTurboPdf" checked onchange="toggleTurboPanel()" />
+                                    <span>
+                                        <strong style="color:#1e3a8a; font-size:14px;">🗜️ Turbo ZIP: Pré-comprimir PDFs automaticamente (Motor v4.0)</strong><br>
+                                        <small style="color:#475569;">ZIP normal quase não reduz PDFs (só ~5%). Ativando esta opção, cada PDF da pasta é otimizado antes de entrar no ZIP (economia real de 50% a 85%).</small>
+                                    </span>
+                                </label>
+                                <div id="zipPdfLevelWrap" style="min-width:210px;">
+                                    <label class="field-lbl" for="zipPdfLevel" style="margin-bottom:4px;">Nível de Compressão dos PDFs:</label>
+                                    <select id="zipPdfLevel" class="field-ctrl" style="padding:8px 10px;">
+                                        <option value="lossless">🛡️ Sem Perda (Lossless)</option>
+                                        <option value="low">🎨 Alta Qualidade (220 DPI)</option>
+                                        <option value="recommended" selected>⚡ Recomendada (150 DPI)</option>
+                                        <option value="extreme">🚀 Extrema (96 DPI)</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div style="margin-top: 10px; padding-top: 10px; border-top: 1px solid rgba(59,130,246,0.2);">
+                                <label class="switch-row">
+                                    <input type="checkbox" id="zipOptImages" />
+                                    <span><strong>🖼️ Otimizar também imagens soltas na pasta</strong> <small style="color:#475569;">(JPG, PNG, BMP, TIFF, WEBP — reduz fotos pesadas preservando boa qualidade)</small></span>
+                                </label>
+                            </div>
+                        </div>
+
+                        <!-- Configurações do Pacote ZIP -->
+                        <div class="options" style="margin-top:0;">
+                            <div class="config-grid">
+                                <div>
+                                    <label class="field-lbl" for="zipArchiveName">Nome do Arquivo .ZIP</label>
+                                    <input type="text" id="zipArchiveName" value="pacote_documentos" placeholder="Ex: relatorios_novembro" class="field-ctrl" />
+                                </div>
+
+                                <div>
+                                    <label class="field-lbl" for="zipAlgorithm">Algoritmo de Compactação</label>
+                                    <select id="zipAlgorithm" class="field-ctrl">
+                                        <option value="smart" selected>⚡ Inteligente Auto (DEFLATE Nível 9 — 100% Compatível)</option>
+                                        <option value="deflate">📦 DEFLATE Máximo (Nível 9 Padrão Universal)</option>
+                                        <option value="lzma">🚀 LZMA Ultra (Máxima Redução p/ XML/CSV/TXT/Código)</option>
+                                        <option value="store">⏩ Rápido (STORE — Sem recompressão)</option>
+                                    </select>
+                                </div>
+
+                                <div>
+                                    <label class="field-lbl" for="zipPassword">Senha no ZIP (Opcional)</label>
+                                    <div class="pwd-wrap">
+                                        <input type="password" id="zipPassword" placeholder="Deixe vazio para sem senha" class="field-ctrl" />
+                                        <button type="button" class="pwd-eye" onclick="toggleInputEye('zipPassword')" title="Mostrar/Ocultar">👁️</button>
+                                    </div>
+                                </div>
+
+                                <div>
+                                    <label class="field-lbl" for="zipSplitMb">Dividir em Pacotes por Tamanho (Opcional)</label>
+                                    <input type="number" id="zipSplitMb" min="0" step="1" value="0" placeholder="0 = arquivo único" class="field-ctrl" />
+                                    <div class="quick-vol-row">
+                                        <button type="button" class="vol-chip" onclick="document.getElementById('zipSplitMb').value=0">Único</button>
+                                        <button type="button" class="vol-chip" onclick="document.getElementById('zipSplitMb').value=5">5 MB</button>
+                                        <button type="button" class="vol-chip" onclick="document.getElementById('zipSplitMb').value=10">10 MB</button>
+                                        <button type="button" class="vol-chip" onclick="document.getElementById('zipSplitMb').value=25">25 MB</button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div style="display:flex; gap:24px; flex-wrap:wrap; padding-top:6px;">
+                                <label class="switch-row">
+                                    <input type="checkbox" id="zipIgnoreJunk" checked />
+                                    <span><strong>🧹 Ignorar arquivos lixo automaticamente</strong> <small style="color:#64748b;">(Thumbs.db, desktop.ini, .DS_Store, ~$*, __MACOSX)</small></span>
+                                </label>
+                                <label class="switch-row">
+                                    <input type="checkbox" id="zipFlatten" />
+                                    <span><strong>📄 Achatar pastas</strong> <small style="color:#64748b;">(colocar todos os arquivos na raiz do ZIP sem subpastas)</small></span>
+                                </label>
+                            </div>
+                        </div>
+
+                        <button id="zipCreateBtn" class="action-btn-full" disabled onclick="runCreateZip()">
+                            📦 Gerar Arquivo ZIP Agora
+                        </button>
+
+                        <div class="progress-wrap" id="zipCreateProgress" style="display:none;">
+                            <div class="progress"><span id="zipCreateProgressBar"></span></div>
+                            <div class="status" id="zipCreateStatus" style="text-align:center;">Preparando arquivos...</div>
+                        </div>
+
+                        <!-- Resultado do ZIP Criado -->
+                        <div class="results-dark" id="zipCreateResults">
+                            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:14px; border-bottom:1px solid rgba(255,255,255,0.12); padding-bottom:16px;">
+                                <div>
+                                    <span style="font-size:12px; color:#94a3b8; font-weight:700;">PACOTE ZIP PRONTO</span>
+                                    <h3 id="zipResHeadline" style="margin:4px 0 0; font-size:20px; color:#34d399;">✓ Compactação concluída!</h3>
+                                    <div id="zipResEngine" style="font-size:12px; color:#cbd5e1; margin-top:6px;"></div>
+                                </div>
+                                <div id="zipResBadge" style="background:linear-gradient(135deg,#10b981,#059669); padding:7px 16px; border-radius:999px; font-weight:800; font-size:17px;">🔥 -0%</div>
+                            </div>
+
+                            <div class="metric-grid">
+                                <div class="metric-card">
+                                    <div style="font-size:12px; color:#94a3b8;">Total Original</div>
+                                    <div id="zipResOrig" style="font-size:18px; font-weight:700;">0 MB</div>
+                                </div>
+                                <div class="metric-card">
+                                    <div style="font-size:12px; color:#94a3b8;">Tamanho do ZIP</div>
+                                    <div id="zipResFinal" style="font-size:18px; font-weight:700; color:#34d399;">0 MB</div>
+                                </div>
+                                <div class="metric-card">
+                                    <div style="font-size:12px; color:#94a3b8;">Economia</div>
+                                    <div id="zipResSaved" style="font-size:18px; font-weight:700; color:#60a5fa;">0 MB</div>
+                                </div>
+                                <div class="metric-card">
+                                    <div style="font-size:12px; color:#94a3b8;">PDFs Turbo / Arquivos</div>
+                                    <div id="zipResMeta" style="font-size:14px; font-weight:700; color:#e2e8f0; margin-top:3px;">—</div>
+                                </div>
+                            </div>
+
+                            <div id="zipVolumesDownloadArea"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- =========================================================== -->
+                <!-- ABA 2: INSPECIONAR, EXTRAIR, RE-OTIMIZAR E UNIR PDFs DO ZIP -->
+                <!-- =========================================================== -->
+                <div class="zip-section" id="inspectZipSec" style="display:none;">
+                    <div class="card" id="zipInspectCard">
+                        <div class="tool-header">
+                            <h2>📂 Inspecionar, Extrair &amp; Re-otimizar Arquivo ZIP</h2>
+                            <p>Visualize pastas internas sem extrair no PC, baixe arquivos avulsos, <strong>re-otimize todos os PDFs dentro de um ZIP pesado</strong> ou <strong>extraia e junte todos os PDFs do ZIP em um único PDF</strong>.</p>
+                        </div>
+
+                        <input id="inspectZipInput" type="file" accept=".zip" style="display:none;" />
+                        <div class="suite-dropzone" id="inspectZipDropzone">
+                            <div class="suite-dropzone-icon">📂</div>
+                            <h3>Arraste um arquivo .ZIP aqui ou clique para abrir</h3>
+                            <p>Inspeciona a árvore de pastas, extrai arquivos e otimiza PDFs internos</p>
+                            <span class="browse-pill">Escolher Arquivo .ZIP</span>
+                        </div>
+
+                        <div id="inspectWorkspace" style="display:none;">
+                            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; padding:12px 16px; background:#eff6ff; border:1px solid #bfdbfe; border-radius:10px; margin-bottom:18px;">
+                                <span id="inspectFileLabel" style="font-weight:700; color:#1e3a8a; font-size:13.5px;"></span>
+                                <button type="button" onclick="resetInspectZip()" style="background:transparent;box-shadow:none;color:#1e40af;padding:4px 10px;font-size:13px;">Trocar ZIP</button>
+                            </div>
+
+                            <div class="inspect-summary-grid">
+                                <div class="inspect-stat"><small>Arquivos no ZIP</small><strong id="insTotalFiles">0</strong></div>
+                                <div class="inspect-stat"><small>PDFs Encontrados</small><strong id="insPdfCount" style="color:#1e40af;">0</strong></div>
+                                <div class="inspect-stat"><small>Tamanho do ZIP</small><strong id="insZipSize">0 MB</strong></div>
+                                <div class="inspect-stat"><small>Descompactado</small><strong id="insUncompSize">0 MB</strong></div>
+                            </div>
+
+                            <!-- Campo de senha caso o ZIP seja protegido -->
+                            <div id="inspectPwdRow" class="options" style="display:none; background:#fef3c7; border-color:#f59e0b;">
+                                <label class="field-lbl" for="inspectZipPwd" style="color:#92400e;">🔒 Este ZIP possui arquivos protegidos por senha:</label>
+                                <div class="pwd-wrap" style="max-width:380px;">
+                                    <input type="password" id="inspectZipPwd" placeholder="Digite a senha do ZIP" class="field-ctrl" />
+                                    <button type="button" class="pwd-eye" onclick="toggleInputEye('inspectZipPwd')">👁️</button>
+                                </div>
+                            </div>
+
+                            <!-- Ações Rápidas Poderosas sobre o ZIP -->
+                            <div class="options">
+                                <div style="font-size:13.5px; font-weight:700; color:#0f172a; margin-bottom:12px;">⚡ Ações Inteligentes sobre este Pacote ZIP:</div>
+                                <div style="display:flex; gap:12px; flex-wrap:wrap; align-items:center;">
+                                    <select id="reoptPdfLevel" class="field-ctrl" style="width:auto; min-width:210px;">
+                                        <option value="recommended" selected>Turbo PDF: Recomendada (150 DPI)</option>
+                                        <option value="extreme">Turbo PDF: Extrema (96 DPI)</option>
+                                        <option value="lossless">Turbo PDF: Sem Perda (Lossless)</option>
+                                    </select>
+                                    <button type="button" id="reoptZipBtn" onclick="runReoptimizeZip()" style="padding:11px 18px; font-size:13.5px;">🗜️ Re-otimizar este ZIP</button>
+                                    <button type="button" id="mergeZipPdfsBtn" onclick="runMergeZipPdfs()" class="secondary" style="padding:11px 18px; font-size:13.5px; background:#059669;">📄 Unir Todos os PDFs do ZIP em 1 PDF</button>
+                                </div>
+                            </div>
+
+                            <div class="progress-wrap" id="zipInspectProgress" style="display:none;">
+                                <div class="progress"><span id="zipInspectProgressBar"></span></div>
+                                <div class="status" id="zipInspectStatus" style="text-align:center;">Processando...</div>
+                            </div>
+                            <div id="zipInspectDownload" class="download-links" style="margin-bottom:20px;"></div>
+
+                            <!-- Explorador de Conteúdo Interno do ZIP -->
+                            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
+                                <strong style="font-size:14px; color:#334155;">📋 Conteúdo Interno do ZIP (clique em Baixar para extrair um arquivo avulso):</strong>
+                                <input type="text" id="inspectSearch" placeholder="Pesquisar arquivo ou pasta..." oninput="renderInspectEntries()" style="padding:6px 12px; font-size:13px; width:240px;" />
+                            </div>
+                            <div class="tree-list" id="inspectEntriesList" style="max-height:360px;"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="../js/shared.js"></script>
+    <script>
+        let queuedItems = []; // [{ id, file, relPath }]
+        let nextQId = 1;
+        let managedZipUrls = [];
+
+        let inspectZipFile = null;
+        let inspectEntries = [];
+
+        document.addEventListener('DOMContentLoaded', () => {
+            setupCreateDropzone();
+            bindDropzone(
+                document.getElementById('inspectZipDropzone'),
+                document.getElementById('inspectZipInput'),
+                files => loadInspectZip(files[0])
+            );
+        });
+
+        function clearManagedZipUrls() {
+            managedZipUrls.forEach(u => URL.revokeObjectURL(u));
+            managedZipUrls = [];
+        }
+
+        function switchZipTab(secId, btn) {
+            document.querySelectorAll('.zip-section').forEach(el => el.style.display = 'none');
+            document.getElementById(secId).style.display = 'block';
+            btn.parentElement.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            btn.classList.add('active');
+        }
+
+        function toggleInputEye(id) {
+            const el = document.getElementById(id);
+            el.type = el.type === 'password' ? 'text' : 'password';
+        }
+
+        function toggleTurboPanel() {
+            const on = document.getElementById('zipTurboPdf').checked;
+            document.getElementById('zipPdfLevelWrap').style.opacity = on ? '1' : '0.45';
+            document.getElementById('zipPdfLevel').disabled = !on;
+        }
+
+        // =====================================================================
+        // DRAG & DROP RECURSIVO DE PASTAS INTEIRAS + SELEÇÃO DE PASTA/ARQUIVOS
+        // =====================================================================
+        function setupCreateDropzone() {
+            const dz = document.getElementById('zipCreateDropzone');
+            const folderInput = document.getElementById('folderInput');
+            const filesInput = document.getElementById('filesInput');
+
+            dz.addEventListener('click', () => filesInput.click());
+
+            folderInput.addEventListener('change', (e) => {
+                const list = Array.from(e.target.files || []);
+                if (list.length) {
+                    appendFilesWithPaths(list.map(f => ({ file: f, relPath: f.webkitRelativePath || f.name })));
+                    // Sugere o nome da pasta raiz como nome do ZIP
+                    const firstRel = list[0].webkitRelativePath || '';
+                    if (firstRel.includes('/')) {
+                        const rootFolder = firstRel.split('/')[0];
+                        if (rootFolder) document.getElementById('zipArchiveName').value = rootFolder;
+                    }
+                }
+                e.target.value = '';
+            });
+
+            filesInput.addEventListener('change', (e) => {
+                const list = Array.from(e.target.files || []);
+                if (list.length) {
+                    appendFilesWithPaths(list.map(f => ({ file: f, relPath: f.name })));
+                }
+                e.target.value = '';
+            });
+
+            ['dragenter', 'dragover'].forEach(ev => {
+                dz.addEventListener(ev, (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    dz.classList.add('dragover');
+                });
+            });
+
+            ['dragleave', 'drop'].forEach(ev => {
+                dz.addEventListener(ev, (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    dz.classList.remove('dragover');
+                });
+            });
+
+            dz.addEventListener('drop', async (e) => {
+                const dt = e.dataTransfer;
+                if (!dt) return;
+                const collected = [];
+
+                // Suporte recursivo real a pastas arrastadas do Windows Explorer
+                if (dt.items && dt.items.length > 0 && typeof dt.items[0].webkitGetAsEntry === 'function') {
+                    const entries = [];
+                    for (let i = 0; i < dt.items.length; i++) {
+                        const entry = dt.items[i].webkitGetAsEntry();
+                        if (entry) entries.push(entry);
+                    }
+                    for (const entry of entries) {
+                        await traverseFileEntry(entry, '', collected);
+                    }
+                    if (entries.length === 1 && entries[0].isDirectory) {
+                        document.getElementById('zipArchiveName').value = entries[0].name;
+                    }
+                } else if (dt.files && dt.files.length > 0) {
+                    Array.from(dt.files).forEach(f => collected.push({ file: f, relPath: f.webkitRelativePath || f.name }));
+                }
+
+                if (collected.length) {
+                    appendFilesWithPaths(collected);
+                }
+            });
+        }
+
+        function traverseFileEntry(entry, prefix, outList) {
+            return new Promise((resolve) => {
+                if (entry.isFile) {
+                    entry.file(
+                        (file) => {
+                            outList.push({ file, relPath: prefix ? `${prefix}/${file.name}` : file.name });
+                            resolve();
+                        },
+                        () => resolve()
+                    );
+                } else if (entry.isDirectory) {
+                    const reader = entry.createReader();
+                    const dirPrefix = prefix ? `${prefix}/${entry.name}` : entry.name;
+                    const readAllEntries = () => {
+                        reader.readEntries(async (batch) => {
+                            if (!batch || batch.length === 0) {
+                                resolve();
+                                return;
+                            }
+                            for (const child of batch) {
+                                await traverseFileEntry(child, dirPrefix, outList);
+                            }
+                            readAllEntries(); // API retorna no máx 100 itens por chamada
+                        }, () => resolve());
+                    };
+                    readAllEntries();
+                } else {
+                    resolve();
+                }
+            });
+        }
+
+        function appendFilesWithPaths(items) {
+            const maxFiles = 1500;
+            let added = 0;
+            for (const it of items) {
+                if (queuedItems.length >= maxFiles) {
+                    showToast(`Limite de ${maxFiles} arquivos atingido.`, 'warning');
+                    break;
+                }
+                queuedItems.push({ id: nextQId++, file: it.file, relPath: it.relPath });
+                added++;
+            }
+            if (added > 0) {
+                document.getElementById('zipCreateResults').style.display = 'none';
+                renderZipQueue();
+                showToast(`${added} arquivo(s) adicionado(s) à fila do ZIP!`, 'info', 2500);
+            }
+        }
+
+        function removeQueuedItem(id) {
+            queuedItems = queuedItems.filter(it => it.id !== id);
+            renderZipQueue();
+        }
+
+        function clearZipQueue() {
+            clearManagedZipUrls();
+            queuedItems = [];
+            document.getElementById('zipCreateResults').style.display = 'none';
+            document.getElementById('zipCreateProgress').style.display = 'none';
+            renderZipQueue();
+        }
+
+        function renderZipQueue() {
+            const box = document.getElementById('zipTreeBox');
+            const listEl = document.getElementById('zipTreeList');
+            const sumEl = document.getElementById('zipQueueSummary');
+            const btn = document.getElementById('zipCreateBtn');
+            const filterTxt = (document.getElementById('zipTreeFilter').value || '').trim().toLowerCase();
+
+            listEl.textContent = '';
+            if (queuedItems.length === 0) {
+                box.style.display = 'none';
+                btn.disabled = true;
+                return;
+            }
+
+            box.style.display = 'block';
+            btn.disabled = false;
+
+            const totalBytes = queuedItems.reduce((acc, it) => acc + it.file.size, 0);
+            const pdfCount = queuedItems.filter(it => it.relPath.toLowerCase().endsWith('.pdf')).length;
+            const folderSet = new Set(queuedItems.map(it => it.relPath.includes('/') ? it.relPath.slice(0, it.relPath.lastIndexOf('/')) : '').filter(Boolean));
+
+            sumEl.textContent = `📚 ${queuedItems.length} arquivo(s) • ${pdfCount} PDF(s)${folderSet.size ? ` • ${folderSet.size} pasta(s)` : ''} • ${formatFileSize(totalBytes)}`;
+
+            const filtered = filterTxt
+                ? queuedItems.filter(it => it.relPath.toLowerCase().includes(filterTxt))
+                : queuedItems;
+
+            const displaySlice = filtered.slice(0, 200);
+            displaySlice.forEach(it => {
+                const row = document.createElement('div');
+                row.className = 'tree-row';
+
+                const isPdf = it.relPath.toLowerCase().endsWith('.pdf');
+                const slashIdx = it.relPath.lastIndexOf('/');
+                const dirPart = slashIdx >= 0 ? it.relPath.slice(0, slashIdx + 1) : '';
+                const basePart = slashIdx >= 0 ? it.relPath.slice(slashIdx + 1) : it.relPath;
+
+                const pathDiv = document.createElement('div');
+                pathDiv.className = 'tree-path';
+                pathDiv.innerHTML = `${isPdf ? '<span class="pdf-pill">PDF</span>' : '📄 '}<span class="tree-dir">${escapeHtml(dirPart)}</span><strong>${escapeHtml(basePart)}</strong>`;
+
+                const rightDiv = document.createElement('div');
+                rightDiv.style.cssText = 'display:flex; align-items:center; gap:10px; flex-shrink:0;';
+                rightDiv.innerHTML = `<span style="color:#64748b;">${formatFileSize(it.file.size)}</span>`;
+
+                const delBtn = document.createElement('button');
+                delBtn.type = 'button';
+                delBtn.textContent = '×';
+                delBtn.title = 'Remover';
+                delBtn.style.cssText = 'background:transparent;box-shadow:none;color:#94a3b8;padding:0 6px;font-size:17px;';
+                delBtn.onclick = () => removeQueuedItem(it.id);
+
+                rightDiv.appendChild(delBtn);
+                row.appendChild(pathDiv);
+                row.appendChild(rightDiv);
+                listEl.appendChild(row);
+            });
+
+            if (filtered.length > 200) {
+                const more = document.createElement('div');
+                more.style.cssText = 'text-align:center; font-size:12px; color:#64748b; padding:8px;';
+                more.textContent = `... e mais ${filtered.length - 200} arquivo(s) na fila (todos serão incluídos no ZIP).`;
+                listEl.appendChild(more);
+            }
+        }
+
+        // =====================================================================
+        // EXECUÇÃO: CRIAR ZIP (SERVIDOR PYTHON COM FALLBACK OFFLINE DEFLATE)
+        // =====================================================================
+        async function runCreateZip() {
+            if (!queuedItems.length) return;
+            clearManagedZipUrls();
+
+            const btn = document.getElementById('zipCreateBtn');
+            const progWrap = document.getElementById('zipCreateProgress');
+            const progBar = document.getElementById('zipCreateProgressBar');
+            const progStatus = document.getElementById('zipCreateStatus');
+            const resBox = document.getElementById('zipCreateResults');
+
+            btn.disabled = true;
+            progWrap.style.display = 'block';
+            resBox.style.display = 'none';
+            progBar.style.width = '5%';
+            progStatus.textContent = 'Preparando envio dos arquivos...';
+
+            const archiveName = (document.getElementById('zipArchiveName').value || 'pacote_documentos').trim();
+            const algorithm = document.getElementById('zipAlgorithm').value;
+            const turboPdf = document.getElementById('zipTurboPdf').checked;
+            const pdfLevel = document.getElementById('zipPdfLevel').value;
+            const optImages = document.getElementById('zipOptImages').checked;
+            const flatten = document.getElementById('zipFlatten').checked;
+            const ignoreJunk = document.getElementById('zipIgnoreJunk').checked;
+            const password = document.getElementById('zipPassword').value;
+            const splitMb = parseFloat(document.getElementById('zipSplitMb').value) || 0;
+
+            const serverInfo = await PdfBridge.checkServer();
+            const hasZipBackend = !!(serverInfo && serverInfo.status === 'online' && serverInfo.routes_zip);
+
+            if (serverInfo && serverInfo.status === 'online' && !hasZipBackend) {
+                showToast(`Servidor local em versão antiga (v${serverInfo.version || '?'}) sem rotas ZIP. Execute iniciar_suite.bat para atualizar para v4.1! Usando modo offline...`, 'warning', 6500);
+            }
+
+            if (hasZipBackend) {
+                try {
+                    const fd = new FormData();
+                    const relPaths = [];
+                    queuedItems.forEach(it => {
+                        fd.append('files[]', it.file);
+                        relPaths.push(it.relPath);
+                    });
+                    fd.append('rel_paths', JSON.stringify(relPaths));
+                    fd.append('archive_name', archiveName);
+                    fd.append('algorithm', algorithm);
+                    fd.append('compress_level', '9');
+                    fd.append('precompress_pdfs', turboPdf ? 'true' : 'false');
+                    fd.append('pdf_level', pdfLevel);
+                    fd.append('optimize_images', optImages ? 'true' : 'false');
+                    fd.append('flatten', flatten ? 'true' : 'false');
+                    fd.append('ignore_junk', ignoreJunk ? 'true' : 'false');
+                    fd.append('password', password);
+                    fd.append('split_volume_mb', String(splitMb));
+
+                    const { taskId, data } = await PdfBridge.runTask('/zip/create', fd, {
+                        onProgress: (p, msg) => {
+                            progBar.style.width = `${p || 10}%`;
+                            progStatus.textContent = msg || 'Compactando arquivos...';
+                        }
+                    });
+
+                    const files = (data.files || []).map(f => ({
+                        name: f.name,
+                        size: f.size,
+                        filesCount: f.files_count,
+                        url: (data.files.length === 1) ? PdfBridge.downloadUrl(taskId) : PdfBridge.downloadUrl(taskId, `?index=${f.index}`)
+                    }));
+
+                    showCreateZipResults(data.stats || {}, data.detail, files);
+                    btn.disabled = false;
+                    progWrap.style.display = 'none';
+                    showToast('Arquivo ZIP gerado com sucesso!', 'success');
+                    return;
+                } catch (e) {
+                    if (e.message && e.message.includes('(404)')) {
+                        showToast('Servidor local desatualizado (execute iniciar_suite.bat para v4.1). Alternando para modo ZIP offline...', 'warning', 6000);
+                    } else {
+                        btn.disabled = false;
+                        progWrap.style.display = 'none';
+                        showToast('Erro ao criar ZIP: ' + e.message, 'error');
+                        return;
+                    }
+                }
+            }
+
+            // Fallback 100% Offline no Navegador (DEFLATE real via CompressionStream!)
+            if (password) {
+                btn.disabled = false;
+                progWrap.style.display = 'none';
+                return showToast('Para proteger o ZIP com senha, inicie o servidor local (iniciar_suite.bat).', 'warning');
+            }
+
+            try {
+                const junkNames = new Set(['thumbs.db', 'desktop.ini', '.ds_store']);
+                const entries = [];
+                let origTotal = 0;
+
+                for (let i = 0; i < queuedItems.length; i++) {
+                    const it = queuedItems[i];
+                    let arc = it.relPath.replace(/\\/g, '/').replace(/^\/+/, '');
+                    const base = arc.split('/').pop();
+                    if (ignoreJunk && (junkNames.has(base.toLowerCase()) || base.startsWith('~$'))) continue;
+                    if (flatten) arc = base;
+
+                    progBar.style.width = `${Math.round(((i + 1) / queuedItems.length) * 45)}%`;
+                    progStatus.textContent = `Lendo offline (${i + 1}/${queuedItems.length}): ${base}...`;
+                    const u8 = new Uint8Array(await it.file.arrayBuffer());
+                    origTotal += u8.byteLength;
+                    entries.push({ name: arc, data: u8 });
+                }
+
+                const useDeflate = algorithm !== 'store';
+                const zipBlob = await createCompressedZipBlob(entries, useDeflate, (pct, name) => {
+                    progBar.style.width = `${45 + Math.round(pct * 0.55)}%`;
+                    progStatus.textContent = `Comprimindo DEFLATE offline: ${name}...`;
+                });
+
+                const url = URL.createObjectURL(zipBlob);
+                managedZipUrls.push(url);
+                const cleanName = archiveName.replace(/\.zip$/i, '') + '.zip';
+                const saved = Math.max(0, origTotal - zipBlob.size);
+                const pctSaved = origTotal > 0 ? ((saved / origTotal) * 100).toFixed(1) : 0;
+
+                showCreateZipResults(
+                    {
+                        orig_size: origTotal,
+                        final_size: zipBlob.size,
+                        saved_bytes: saved,
+                        saved_percent: pctSaved,
+                        files_packed: entries.length,
+                        pdfs_optimized: 0,
+                        engine: useDeflate ? 'Navegador 100% Offline (DEFLATE Nativo)' : 'Navegador 100% Offline (STORE)'
+                    },
+                    `ZIP gerado offline com ${entries.length} arquivo(s)!`,
+                    [{ name: cleanName, size: zipBlob.size, filesCount: entries.length, url }]
+                );
+
+                btn.disabled = false;
+                progWrap.style.display = 'none';
+                showToast('ZIP criado 100% offline!', 'success');
+            } catch (err) {
+                btn.disabled = false;
+                progWrap.style.display = 'none';
+                showToast('Erro offline ao gerar ZIP: ' + err.message, 'error');
+            }
+        }
+
+        function showCreateZipResults(stats, headline, files) {
+            document.getElementById('zipResHeadline').textContent = headline || '✓ Pacote ZIP concluído!';
+            document.getElementById('zipResEngine').textContent = `⚙️ ${stats.engine || 'ZIP Pro'}${stats.encrypted ? ' • 🔒 Protegido com Senha' : ''}`;
+            document.getElementById('zipResBadge').textContent = `🔥 -${stats.saved_percent || 0}% Reduzido`;
+            document.getElementById('zipResOrig').textContent = formatFileSize(stats.orig_size || 0);
+            document.getElementById('zipResFinal').textContent = formatFileSize(stats.final_size || 0);
+            document.getElementById('zipResSaved').textContent = formatFileSize(stats.saved_bytes || 0);
+
+            const metaParts = [`${stats.files_packed || 0} arquivo(s)`];
+            if (stats.pdfs_optimized) metaParts.push(`${stats.pdfs_optimized} PDF(s) Turbo`);
+            if (stats.skipped_junk) metaParts.push(`${stats.skipped_junk} lixo(s) removido(s)`);
+            document.getElementById('zipResMeta').textContent = metaParts.join(' • ');
+
+            const dlArea = document.getElementById('zipVolumesDownloadArea');
+            dlArea.textContent = '';
+
+            if (files.length === 1) {
+                const a = document.createElement('a');
+                a.href = files[0].url;
+                a.download = files[0].name;
+                a.className = 'download-btn-banner';
+                a.textContent = `📥 Baixar ${files[0].name} (${formatFileSize(files[0].size)})`;
+                dlArea.appendChild(a);
+            } else {
+                files.forEach((f, idx) => {
+                    const row = document.createElement('div');
+                    row.className = 'vol-output-row';
+                    row.innerHTML = `
+                        <div>
+                            <strong style="color:white; font-size:13.5px;">📦 Volume ${idx + 1}: ${escapeHtml(f.name)}</strong>
+                            <div style="font-size:12px; color:#94a3b8;">${f.filesCount} arquivo(s) • ${formatFileSize(f.size)}</div>
+                        </div>
+                    `;
+                    const link = document.createElement('a');
+                    link.href = f.url;
+                    link.download = f.name;
+                    link.textContent = '📥 Baixar Volume';
+                    link.style.cssText = 'padding:8px 16px; background:#10b981; color:white; border-radius:8px; font-size:13px; font-weight:700; text-decoration:none;';
+                    row.appendChild(link);
+                    dlArea.appendChild(row);
+                });
+            }
+
+            document.getElementById('zipCreateResults').style.display = 'block';
+        }
+
+        // =====================================================================
+        // ABA 2: INSPECIONAR, EXTRAIR ARQUIVO, RE-OTIMIZAR E UNIR PDFs DO ZIP
+        // =====================================================================
+        async function loadInspectZip(file) {
+            if (!file || !file.name.toLowerCase().endsWith('.zip')) {
+                return showToast('Selecione um arquivo .ZIP válido.', 'warning');
+            }
+            inspectZipFile = file;
+            document.getElementById('zipInspectDownload').textContent = '';
+
+            const serverInfo = await PdfBridge.checkServer();
+            if (!serverInfo || serverInfo.status !== 'online') {
+                return showToast('Inicie o servidor Python local (iniciar_suite.bat) para inspecionar e re-otimizar ZIPs.', 'warning');
+            }
+            if (!serverInfo.routes_zip) {
+                return showToast(`O servidor ativo está em versão antiga (v${serverInfo.version || '?'}). Dê duplo clique em iniciar_suite.bat para atualizar automaticamente para v4.1!`, 'warning', 6500);
+            }
+
+            try {
+                const fd = new FormData();
+                fd.append('file', file);
+                const res = await fetch(`${PdfBridge.getBaseUrl()}/zip/inspect`, { method: 'POST', body: fd });
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.error || 'Falha ao ler arquivo ZIP.');
+
+                inspectEntries = data.entries || [];
+                document.getElementById('inspectZipDropzone').style.display = 'none';
+                document.getElementById('inspectWorkspace').style.display = 'block';
+
+                document.getElementById('inspectFileLabel').textContent = `📦 ${file.name} (${formatFileSize(file.size)})`;
+                document.getElementById('insTotalFiles').textContent = data.total_files;
+                document.getElementById('insPdfCount').textContent = data.pdf_count;
+                document.getElementById('insZipSize').textContent = formatFileSize(data.zip_size);
+                document.getElementById('insUncompSize').textContent = formatFileSize(data.total_uncompressed);
+                document.getElementById('inspectPwdRow').style.display = data.encrypted ? 'block' : 'none';
+                document.getElementById('mergeZipPdfsBtn').disabled = data.pdf_count === 0;
+
+                renderInspectEntries();
+                showToast(`ZIP inspecionado: ${data.total_files} arquivo(s) encontrado(s).`, 'success', 2800);
+            } catch (e) {
+                showToast('Erro ao abrir ZIP: ' + e.message, 'error');
+            }
+        }
+
+        function resetInspectZip() {
+            inspectZipFile = null;
+            inspectEntries = [];
+            document.getElementById('inspectZipInput').value = '';
+            document.getElementById('inspectZipDropzone').style.display = 'block';
+            document.getElementById('inspectWorkspace').style.display = 'none';
+            document.getElementById('zipInspectProgress').style.display = 'none';
+            document.getElementById('zipInspectDownload').textContent = '';
+        }
+
+        function renderInspectEntries() {
+            const list = document.getElementById('inspectEntriesList');
+            const q = (document.getElementById('inspectSearch').value || '').trim().toLowerCase();
+            list.textContent = '';
+
+            const filtered = q ? inspectEntries.filter(e => e.name.toLowerCase().includes(q)) : inspectEntries;
+            filtered.slice(0, 300).forEach(entry => {
+                const row = document.createElement('div');
+                row.className = 'tree-row';
+
+                const pathDiv = document.createElement('div');
+                pathDiv.className = 'tree-path';
+                const lockIcon = entry.encrypted ? '🔒 ' : '';
+                pathDiv.innerHTML = `${lockIcon}${entry.is_pdf ? '<span class="pdf-pill">PDF</span>' : '📄 '}<strong>${escapeHtml(entry.name)}</strong>`;
+
+                const right = document.createElement('div');
+                right.style.cssText = 'display:flex; align-items:center; gap:10px; flex-shrink:0;';
+                right.innerHTML = `<span style="color:#64748b;">${formatFileSize(entry.size)}</span>`;
+
+                const dlBtn = document.createElement('button');
+                dlBtn.type = 'button';
+                dlBtn.textContent = '📥 Baixar';
+                dlBtn.style.cssText = 'padding:5px 11px; font-size:12px; border-radius:6px; background:#1e40af; color:white; box-shadow:none;';
+                dlBtn.onclick = () => downloadSingleMember(entry.raw_name, entry.name);
+
+                right.appendChild(dlBtn);
+                row.appendChild(pathDiv);
+                row.appendChild(right);
+                list.appendChild(row);
+            });
+        }
+
+        async function downloadSingleMember(rawMemberName, displayName) {
+            if (!inspectZipFile) return;
+            try {
+                const fd = new FormData();
+                fd.append('file', inspectZipFile);
+                fd.append('member', rawMemberName);
+                fd.append('password', document.getElementById('inspectZipPwd').value || '');
+
+                const res = await fetch(`${PdfBridge.getBaseUrl()}/zip/extract-file`, { method: 'POST', body: fd });
+                if (!res.ok) {
+                    const errJson = await res.json().catch(() => ({}));
+                    throw new Error(errJson.error || 'Falha na extração.');
+                }
+                const blob = await res.blob();
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = displayName.split('/').pop() || 'arquivo_extraido';
+                a.click();
+                setTimeout(() => URL.revokeObjectURL(url), 4000);
+            } catch (e) {
+                showToast('Erro ao extrair: ' + e.message, 'error');
+            }
+        }
+
+        async function runReoptimizeZip() {
+            if (!inspectZipFile) return;
+            const progWrap = document.getElementById('zipInspectProgress');
+            const progBar = document.getElementById('zipInspectProgressBar');
+            const progStatus = document.getElementById('zipInspectStatus');
+            const dlArea = document.getElementById('zipInspectDownload');
+
+            progWrap.style.display = 'block';
+            dlArea.textContent = '';
+            progBar.style.width = '8%';
+            progStatus.textContent = 'Re-otimizando todos os PDFs e arquivos dentro do ZIP...';
+
+            try {
+                const fd = new FormData();
+                fd.append('file', inspectZipFile);
+                fd.append('password', document.getElementById('inspectZipPwd').value || '');
+                fd.append('pdf_level', document.getElementById('reoptPdfLevel').value);
+                fd.append('optimize_images', 'true');
+                fd.append('algorithm', 'smart');
+
+                const { data, downloadUrl } = await PdfBridge.runTask('/zip/reoptimize', fd, {
+                    onProgress: (p, msg) => {
+                        progBar.style.width = `${p || 15}%`;
+                        progStatus.textContent = msg || 'Otimizando ZIP...';
+                    }
+                });
+
+                progBar.style.width = '100%';
+                progStatus.textContent = data.detail || 'ZIP re-otimizado!';
+                const st = data.stats || {};
+
+                const a = document.createElement('a');
+                a.href = downloadUrl;
+                a.download = data.filename || 'otimizado.zip';
+                a.className = 'download-btn-banner';
+                a.textContent = `📥 Baixar ${data.filename || 'ZIP Otimizado'} (${formatFileSize(st.orig_zip_size || inspectZipFile.size)} → ${formatFileSize(st.final_size || 0)} • -${st.saved_percent || 0}%)`;
+                dlArea.appendChild(a);
+                showToast(data.detail || 'ZIP re-otimizado com sucesso!', 'success');
+            } catch (e) {
+                progWrap.style.display = 'none';
+                showToast('Erro ao re-otimizar ZIP: ' + e.message, 'error');
+            }
+        }
+
+        async function runMergeZipPdfs() {
+            if (!inspectZipFile) return;
+            const progWrap = document.getElementById('zipInspectProgress');
+            const progBar = document.getElementById('zipInspectProgressBar');
+            const progStatus = document.getElementById('zipInspectStatus');
+            const dlArea = document.getElementById('zipInspectDownload');
+
+            progWrap.style.display = 'block';
+            dlArea.textContent = '';
+            progBar.style.width = '10%';
+            progStatus.textContent = 'Extraindo e mesclando todos os PDFs internos...';
+
+            try {
+                const fd = new FormData();
+                fd.append('file', inspectZipFile);
+                fd.append('password', document.getElementById('inspectZipPwd').value || '');
+
+                const { data, downloadUrl } = await PdfBridge.runTask('/zip/merge-pdfs', fd, {
+                    onProgress: (p, msg) => {
+                        progBar.style.width = `${p || 20}%`;
+                        progStatus.textContent = msg || 'Unindo PDFs...';
+                    }
+                });
+
+                progBar.style.width = '100%';
+                progStatus.textContent = data.detail || 'PDF unificado gerado!';
+
+                const a = document.createElement('a');
+                a.href = downloadUrl;
+                a.download = data.filename || 'pdfs_unidos.pdf';
+                a.className = 'download-btn-banner';
+                a.textContent = `📥 Baixar ${data.filename || 'PDF Unificado'}`;
+                dlArea.appendChild(a);
+                showToast(data.detail || 'PDFs do ZIP mesclados!', 'success');
+            } catch (e) {
+                progWrap.style.display = 'none';
+                showToast('Erro ao mesclar PDFs do ZIP: ' + e.message, 'error');
+            }
+        }
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Dividir PDF - PDF Suite Pro</title>
+
+    <link rel="stylesheet" href="../css/style.css">
+    <script src="../js/vendor/pdf-lib.min.js"></script>
+    <script src="../js/vendor/pdf.min.js"></script>
+    <script>
+        if (window.pdfjsLib) {
+            pdfjsLib.GlobalWorkerOptions.workerSrc = "../js/vendor/pdf.worker.min.js";
+        }
+    </script>
+
+    <style>
+        .mode-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+            gap: 14px;
+            margin-bottom: 22px;
+        }
+        .mode-card {
+            border: 2px solid var(--border-color);
+            border-radius: 12px;
+            padding: 16px;
+            cursor: pointer;
+            background: white;
+            transition: all 0.2s ease;
+            user-select: none;
+        }
+        .mode-card:hover {
+            border-color: var(--primary-light);
+            transform: translateY(-2px);
+        }
+        .mode-card.active {
+            border-color: var(--primary);
+            background: rgba(30, 64, 175, 0.05);
+            box-shadow: 0 0 0 3px rgba(30, 64, 175, 0.12);
+        }
+        .mode-card h4 {
+            margin: 6px 0 4px;
+            font-size: 15px;
+            color: var(--text-primary);
+        }
+        .mode-card p {
+            margin: 0;
+            font-size: 12.5px;
+            color: var(--text-secondary);
+            line-height: 1.4;
+        }
+        .file-banner {
+            display: none;
+            align-items: center;
+            justify-content: space-between;
+            padding: 14px 18px;
+            background: #eff6ff;
+            border: 1px solid #bfdbfe;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+        .output-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-top: 16px;
+            max-height: 360px;
+            overflow-y: auto;
+        }
+        .output-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 12px 16px;
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+        }
+        .output-row-link {
+            padding: 8px 16px;
+            background: var(--primary);
+            color: white;
+            text-decoration: none;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+        .output-row-link:hover {
+            background: var(--primary-dark);
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <div class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <button class="toggle-btn" onclick="toggleSidebar()" title="Menu">☰</button>
+                <h1>📄 PDF Suite Pro</h1>
+                <p>Ferramentas profissionais</p>
+            </div>
+            <nav class="sidebar-nav"></nav>
+        </div>
+
+        <div class="content-area">
+            <div class="content-breadcrumb">
+                ✂️ Divisor Inteligente de PDF (Híbrido: Servidor Python + Navegador Offline)
+            </div>
+
+            <div style="margin-top: 30px;">
+                <div class="card" id="split">
+                    <div class="tool-header">
+                        <h2>✂️ Dividir ou Extrair Páginas de PDF</h2>
+                        <p>Extraia intervalos personalizados, divida em partes de mesmo tamanho (MB), a cada N páginas ou página por página em ZIP.</p>
+                    </div>
+
+                    <input id="splitInput" type="file" accept=".pdf" style="display:none;" />
+                    <div class="suite-dropzone" id="splitDropzone">
+                        <div class="suite-dropzone-icon">✂️</div>
+                        <h3>Arraste o arquivo PDF aqui ou clique para selecionar</h3>
+                        <p>Suporta arquivos grandes (até 3 GB via motor Python local ou offline no navegador)</p>
+                        <span class="browse-pill">Selecionar Arquivo PDF</span>
+                    </div>
+
+                    <div class="file-banner" id="splitFileBanner">
+                        <div>
+                            <div style="font-weight: 700; color: #1e3a8a;" id="splitFileName">documento.pdf</div>
+                            <div style="font-size: 13px; color: #475569;">
+                                Tamanho: <strong id="splitFileSize">0 MB</strong> • Total: <strong id="splitTotalPages">...</strong> páginas
+                            </div>
+                        </div>
+                        <button type="button" class="secondary" onclick="resetSplit()" style="padding: 8px 14px; font-size: 13px;">Trocar Arquivo</button>
+                    </div>
+
+                    <div id="splitConfigPanel" style="display: none;">
+                        <label style="display:block; font-weight:700; font-size:14px; margin-bottom:10px;">Escolha o Modo de Divisão:</label>
+                        <div class="mode-grid">
+                            <div class="mode-card active" data-mode="range" onclick="selectSplitMode('range')">
+                                <div style="font-size: 24px;">📑</div>
+                                <h4>Por Intervalos</h4>
+                                <p>Ex.: <code>1-3, 5, 8-12</code>. Extraia faixas específicas de páginas.</p>
+                            </div>
+                            <div class="mode-card" data-mode="parts" onclick="selectSplitMode('parts')">
+                                <div style="font-size: 24px;">⚖️</div>
+                                <h4>Partes de Mesmo Peso</h4>
+                                <p>Divide o PDF em N partes equilibrando o tamanho em MB.</p>
+                            </div>
+                            <div class="mode-card" data-mode="every_n" onclick="selectSplitMode('every_n')">
+                                <div style="font-size: 24px;">🔢</div>
+                                <h4>A cada X Páginas</h4>
+                                <p>Gera um novo arquivo PDF fixo a cada X páginas.</p>
+                            </div>
+                            <div class="mode-card" data-mode="each" onclick="selectSplitMode('each')">
+                                <div style="font-size: 24px;">📦</div>
+                                <h4>Cada Página em PDF (.ZIP)</h4>
+                                <p>Transforma todas as páginas em arquivos individuais num ZIP.</p>
+                            </div>
+                        </div>
+
+                        <!-- Opções específicas de cada modo -->
+                        <div class="options" id="optRange">
+                            <label style="display:block; font-weight:700; font-size:13.5px; margin-bottom:6px;" for="rangesText">Intervalos de Páginas (separados por vírgula):</label>
+                            <input type="text" id="rangesText" placeholder="Ex: 1-3, 5, 8-10" style="width:100%;" />
+                            <label style="display:inline-flex; align-items:center; gap:8px; margin-top:12px; font-size:13.5px; font-weight:600; cursor:pointer;">
+                                <input type="checkbox" id="mergeRangesCheck" style="width:16px; height:16px;" />
+                                Unificar todos os intervalos acima em um único PDF
+                            </label>
+                        </div>
+
+                        <div class="options" id="optParts" style="display:none;">
+                            <label style="display:block; font-weight:700; font-size:13.5px; margin-bottom:6px;" for="numPartsInput">Em quantas partes de tamanho aproximado deseja dividir?</label>
+                            <input type="number" id="numPartsInput" min="2" max="200" value="2" style="width:160px; padding:10px; border-radius:8px; border:2px solid var(--border-color);" />
+                        </div>
+
+                        <div class="options" id="optEveryN" style="display:none;">
+                            <label style="display:block; font-weight:700; font-size:13.5px; margin-bottom:6px;" for="everyNInput">Quantidade de páginas por arquivo gerado:</label>
+                            <input type="number" id="everyNInput" min="1" max="500" value="2" style="width:160px; padding:10px; border-radius:8px; border:2px solid var(--border-color);" />
+                        </div>
+
+                        <div class="options" id="optEach" style="display:none;">
+                            <p style="margin:0; font-size:13.5px; color:#334155;">
+                                Todas as páginas do documento serão extraídas como arquivos PDF independentes e compactadas em um único arquivo <strong>.ZIP</strong>.
+                            </p>
+                        </div>
+
+                        <button id="splitBtn" class="action-btn-full" onclick="executeSplit()">✂️ Dividir PDF Agora</button>
+                    </div>
+
+                    <div class="progress-wrap" id="splitProgress" style="display:none;">
+                        <div class="progress"><span id="splitProgressBar"></span></div>
+                        <div class="status" id="splitStatus"></div>
+                    </div>
+
+                    <div id="splitResultsBox" style="display:none; margin-top: 24px;">
+                        <div id="splitPrimaryZipWrap" style="margin-bottom: 14px;"></div>
+                        <div class="output-list" id="splitOutputList"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="../js/shared.js"></script>
+    <script>
+        let currentSplitFile = null;
+        let totalPdfPages = 0;
+        let splitMode = 'range';
+        let localBlobUrls = [];
+
+        document.addEventListener('DOMContentLoaded', () => {
+            bindDropzone(
+                document.getElementById('splitDropzone'),
+                document.getElementById('splitInput'),
+                files => loadSplitFile(files[0])
+            );
+        });
+
+        function revokeLocalUrls() {
+            localBlobUrls.forEach(u => URL.revokeObjectURL(u));
+            localBlobUrls = [];
+        }
+
+        async function loadSplitFile(file) {
+            if (!file || !file.name.toLowerCase().endsWith('.pdf')) {
+                return showToast('Selecione um arquivo no formato PDF.', 'warning');
+            }
+            revokeLocalUrls();
+            currentSplitFile = file;
+            totalPdfPages = 0;
+
+            document.getElementById('splitDropzone').style.display = 'none';
+            document.getElementById('splitFileBanner').style.display = 'flex';
+            document.getElementById('splitConfigPanel').style.display = 'block';
+            document.getElementById('splitResultsBox').style.display = 'none';
+            clearErrorMessage('split');
+
+            document.getElementById('splitFileName').textContent = file.name;
+            document.getElementById('splitFileSize').textContent = formatFileSize(file.size);
+            document.getElementById('splitTotalPages').textContent = 'lendo...';
+
+            try {
+                if (file.size < 250 * 1024 * 1024 && window.pdfjsLib) {
+                    const buf = await file.arrayBuffer();
+                    const doc = await pdfjsLib.getDocument({ data: buf }).promise;
+                    totalPdfPages = doc.numPages;
+                    document.getElementById('splitTotalPages').textContent = totalPdfPages;
+                    document.getElementById('rangesText').placeholder = `Ex: 1-${Math.min(3, totalPdfPages)}, ${totalPdfPages}`;
+                    if (!document.getElementById('rangesText').value) {
+                        document.getElementById('rangesText').value = totalPdfPages > 1 ? `1-${Math.ceil(totalPdfPages / 2)}, ${Math.ceil(totalPdfPages / 2) + 1}-${totalPdfPages}` : '1';
+                    }
+                } else {
+                    document.getElementById('splitTotalPages').textContent = 'Arquivo grande (processado pelo servidor)';
+                }
+            } catch {
+                document.getElementById('splitTotalPages').textContent = 'Automático';
+            }
+        }
+
+        function resetSplit() {
+            revokeLocalUrls();
+            currentSplitFile = null;
+            document.getElementById('splitInput').value = '';
+            document.getElementById('splitDropzone').style.display = 'block';
+            document.getElementById('splitFileBanner').style.display = 'none';
+            document.getElementById('splitConfigPanel').style.display = 'none';
+            document.getElementById('splitProgress').style.display = 'none';
+            document.getElementById('splitResultsBox').style.display = 'none';
+            clearErrorMessage('split');
+        }
+
+        function selectSplitMode(mode) {
+            splitMode = mode;
+            document.querySelectorAll('.mode-card').forEach(el => {
+                el.classList.toggle('active', el.dataset.mode === mode);
+            });
+            document.getElementById('optRange').style.display = mode === 'range' ? 'block' : 'none';
+            document.getElementById('optParts').style.display = mode === 'parts' ? 'block' : 'none';
+            document.getElementById('optEveryN').style.display = mode === 'every_n' ? 'block' : 'none';
+            document.getElementById('optEach').style.display = mode === 'each' ? 'block' : 'none';
+        }
+
+        function parseClientRanges(str, maxPage) {
+            const out = [];
+            const tokens = (str || '').split(',').map(s => s.trim()).filter(Boolean);
+            if (!tokens.length) throw new Error('Informe pelo menos um intervalo (ex.: 1-3, 5).');
+            for (const tok of tokens) {
+                let s, e;
+                if (tok.includes('-')) {
+                    const [a, b] = tok.split('-').map(x => x.trim());
+                    s = a ? parseInt(a, 10) : 1;
+                    e = b ? parseInt(b, 10) : maxPage;
+                } else {
+                    s = e = parseInt(tok, 10);
+                }
+                if (isNaN(s) || isNaN(e) || s < 1 || s > maxPage || s > e) {
+                    throw new Error(`Intervalo inválido "${tok}" (o PDF possui ${maxPage} páginas).`);
+                }
+                out.push([s - 1, Math.min(e, maxPage) - 1]);
+            }
+            return out;
+        }
+
+        async function executeSplit() {
+            if (!currentSplitFile) return;
+            revokeLocalUrls();
+            document.getElementById('splitResultsBox').style.display = 'none';
+            startProcessing('split', 'Processando divisão do PDF...');
+
+            const serverInfo = await PdfBridge.checkServer();
+            if (serverInfo && serverInfo.status === 'online') {
+                try {
+                    const fd = new FormData();
+                    fd.append('file', currentSplitFile);
+                    fd.append('mode', splitMode);
+                    fd.append('ranges', document.getElementById('rangesText').value.trim());
+                    fd.append('merge_ranges', document.getElementById('mergeRangesCheck').checked ? 'true' : 'false');
+                    fd.append('parts', document.getElementById('numPartsInput').value);
+                    fd.append('every_n', document.getElementById('everyNInput').value);
+
+                    const { taskId, data } = await PdfBridge.runTask('/split', fd, {
+                        onProgress: (p, msg) => updateProgress('split', p, msg)
+                    });
+
+                    document.getElementById('splitBtn').disabled = false;
+                    updateProgress('split', 100, data.detail || 'Divisão concluída!');
+                    renderServerSplitResults(taskId, data);
+                    showToast('PDF dividido com sucesso!', 'success');
+                    return;
+                } catch (e) {
+                    finishProcessing('split', null, null, 'Erro: ' + e.message);
+                    return;
+                }
+            }
+
+            // Fallback 100% Offline no Navegador (pdf-lib + createZipBlob local)
+            await executeSplitOffline();
+        }
+
+        function renderServerSplitResults(taskId, data) {
+            const box = document.getElementById('splitResultsBox');
+            const zipWrap = document.getElementById('splitPrimaryZipWrap');
+            const list = document.getElementById('splitOutputList');
+            zipWrap.textContent = '';
+            list.textContent = '';
+
+            const files = data.files || [];
+            if (data.has_zip && files.length > 1) {
+                const zipLink = document.createElement('a');
+                zipLink.href = PdfBridge.downloadUrl(taskId, '?index=zip');
+                zipLink.download = data.zip_name || 'pdf_dividido.zip';
+                zipLink.className = 'download-btn-banner';
+                zipLink.textContent = `📦 Baixar Todas as ${files.length} Partes em .ZIP`;
+                zipWrap.appendChild(zipLink);
+            }
+
+            files.forEach((f, idx) => {
+                const row = document.createElement('div');
+                row.className = 'output-row';
+
+                const info = document.createElement('div');
+                info.innerHTML = `<strong>${escapeHtml(f.name)}</strong><div style="font-size:12px;color:#64748b;">${escapeHtml(f.pages || '')} • ${formatFileSize(f.size)}</div>`;
+
+                const dl = document.createElement('a');
+                dl.href = files.length === 1 && !data.has_zip ? PdfBridge.downloadUrl(taskId) : PdfBridge.downloadUrl(taskId, `?index=${idx}`);
+                dl.download = f.name;
+                dl.className = 'output-row-link';
+                dl.textContent = '📥 Baixar';
+
+                row.appendChild(info);
+                row.appendChild(dl);
+                list.appendChild(row);
+            });
+
+            box.style.display = 'block';
+        }
+
+        async function executeSplitOffline() {
+            try {
+                const stem = currentSplitFile.name.replace(/\.pdf$/i, '');
+                const bytes = new Uint8Array(await currentSplitFile.arrayBuffer());
+                const srcDoc = await PDFLib.PDFDocument.load(bytes);
+                const count = srcDoc.getPageCount();
+
+                let chunks = []; // [{ label, indices }]
+                const mergeRanges = document.getElementById('mergeRangesCheck').checked;
+
+                if (splitMode === 'range') {
+                    const intervals = parseClientRanges(document.getElementById('rangesText').value, count);
+                    if (mergeRanges && intervals.length > 1) {
+                        const allIdx = [];
+                        intervals.forEach(([s, e]) => {
+                            for (let p = s; p <= e; p++) allIdx.push(p);
+                        });
+                        chunks.push({ name: `${stem}_selecao.pdf`, pagesLabel: `${allIdx.length} pág(s)`, indices: allIdx });
+                    } else {
+                        intervals.forEach(([s, e]) => {
+                            const idxs = [];
+                            for (let p = s; p <= e; p++) idxs.push(p);
+                            const lbl = s === e ? `${s + 1}` : `${s + 1}-${e + 1}`;
+                            chunks.push({ name: `${stem}_pag_${lbl}.pdf`, pagesLabel: `Págs. ${lbl}`, indices: idxs });
+                        });
+                    }
+                } else if (splitMode === 'parts') {
+                    const parts = Math.max(2, Math.min(count, parseInt(document.getElementById('numPartsInput').value, 10) || 2));
+                    const perPart = Math.ceil(count / parts);
+                    for (let i = 0; i < parts; i++) {
+                        const s = i * perPart;
+                        const e = Math.min(s + perPart - 1, count - 1);
+                        if (s > e) break;
+                        const idxs = [];
+                        for (let p = s; p <= e; p++) idxs.push(p);
+                        chunks.push({ name: `${stem}_parte${i + 1}.pdf`, pagesLabel: `Págs. ${s + 1}-${e + 1}`, indices: idxs });
+                    }
+                } else if (splitMode === 'every_n') {
+                    const step = Math.max(1, parseInt(document.getElementById('everyNInput').value, 10) || 2);
+                    let block = 1;
+                    for (let s = 0; s < count; s += step) {
+                        const e = Math.min(s + step - 1, count - 1);
+                        const idxs = [];
+                        for (let p = s; p <= e; p++) idxs.push(p);
+                        chunks.push({ name: `${stem}_bloco${block++}.pdf`, pagesLabel: `Págs. ${s + 1}-${e + 1}`, indices: idxs });
+                    }
+                } else if (splitMode === 'each') {
+                    for (let p = 0; p < count; p++) {
+                        chunks.push({ name: `${stem}_pag_${String(p + 1).padStart(3, '0')}.pdf`, pagesLabel: `Página ${p + 1}`, indices: [p] });
+                    }
+                }
+
+                const generated = [];
+                for (let i = 0; i < chunks.length; i++) {
+                    updateProgress('split', Math.round(((i + 1) / chunks.length) * 90), `Gerando offline ${i + 1}/${chunks.length}...`);
+                    const outDoc = await PDFLib.PDFDocument.create();
+                    const copied = await outDoc.copyPages(srcDoc, chunks[i].indices);
+                    copied.forEach(pg => outDoc.addPage(pg));
+                    const outBytes = await outDoc.save();
+                    generated.push({ ...chunks[i], data: outBytes });
+                }
+
+                const box = document.getElementById('splitResultsBox');
+                const zipWrap = document.getElementById('splitPrimaryZipWrap');
+                const list = document.getElementById('splitOutputList');
+                zipWrap.textContent = '';
+                list.textContent = '';
+
+                if (generated.length > 1) {
+                    const zipBlob = createZipBlob(generated.map(g => ({ name: g.name, data: g.data })));
+                    const zipUrl = URL.createObjectURL(zipBlob);
+                    localBlobUrls.push(zipUrl);
+
+                    const zipLink = document.createElement('a');
+                    zipLink.href = zipUrl;
+                    zipLink.download = `${stem}_dividido.zip`;
+                    zipLink.className = 'download-btn-banner';
+                    zipLink.textContent = `📦 Baixar Todas as ${generated.length} Partes em .ZIP (Offline)`;
+                    zipWrap.appendChild(zipLink);
+                }
+
+                if (splitMode !== 'each' || generated.length <= 30) {
+                    generated.forEach(g => {
+                        const blob = new Blob([g.data], { type: 'application/pdf' });
+                        const url = URL.createObjectURL(blob);
+                        localBlobUrls.push(url);
+
+                        const row = document.createElement('div');
+                        row.className = 'output-row';
+                        row.innerHTML = `<div><strong>${escapeHtml(g.name)}</strong><div style="font-size:12px;color:#64748b;">${escapeHtml(g.pagesLabel)} • ${formatFileSize(g.data.byteLength)}</div></div>`;
+
+                        const dl = document.createElement('a');
+                        dl.href = url;
+                        dl.download = g.name;
+                        dl.className = 'output-row-link';
+                        dl.textContent = '📥 Baixar';
+                        row.appendChild(dl);
+                        list.appendChild(row);
+                    });
+                }
+
+                document.getElementById('splitBtn').disabled = false;
+                updateProgress('split', 100, `Concluído offline! ${generated.length} arquivo(s) gerado(s).`);
+                box.style.display = 'block';
+                showToast('Divisão offline concluída!', 'success');
+            } catch (err) {
+                finishProcessing('split', null, null, 'Erro: ' + err.message);
+            }
+        }
+    </script>
+</body>
+
+</html>

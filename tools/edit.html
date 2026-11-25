@@ -1,0 +1,1213 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Editor Visual de PDF - PDF Suite Pro</title>
+
+    <link rel="stylesheet" href="../css/style.css">
+    <script src="../js/vendor/pdf-lib.min.js"></script>
+    <script src="../js/vendor/pdf.min.js"></script>
+    <script>
+        if (window.pdfjsLib) {
+            pdfjsLib.GlobalWorkerOptions.workerSrc = "../js/vendor/pdf.worker.min.js";
+        }
+    </script>
+
+    <style>
+        .editor-workspace {
+            display: grid;
+            grid-template-columns: 190px 1fr;
+            gap: 20px;
+            margin-top: 20px;
+            background: #f8fafc;
+            border: 1px solid #cbd5e1;
+            border-radius: 16px;
+            padding: 18px;
+            min-height: 700px;
+        }
+        @media (max-width: 900px) {
+            .editor-workspace {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .thumbs-sidebar {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            max-height: 740px;
+            overflow-y: auto;
+            padding-right: 6px;
+        }
+
+        .thumb-item {
+            background: white;
+            border: 2px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 8px;
+            cursor: pointer;
+            text-align: center;
+            transition: all 0.2s;
+            position: relative;
+        }
+
+        .thumb-item:hover,
+        .thumb-item.active {
+            border-color: var(--primary);
+            box-shadow: 0 4px 12px rgba(30, 64, 175, 0.15);
+        }
+
+        .thumb-item.deleted {
+            opacity: 0.35;
+            border-color: #ef4444;
+            background: #fef2f2;
+        }
+
+        .thumb-blank-badge {
+            font-size: 10px;
+            background: #dbeafe;
+            color: #1e40af;
+            border-radius: 6px;
+            padding: 2px 6px;
+            margin-top: 4px;
+            display: inline-block;
+            font-weight: 700;
+        }
+
+        .editor-main-stage {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            overflow-x: auto;
+        }
+
+        .toolbar-ribbon {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+            background: white;
+            padding: 10px 14px;
+            border-radius: 12px;
+            border: 1px solid #e2e8f0;
+            margin-bottom: 14px;
+            width: 100%;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.04);
+            align-items: center;
+        }
+
+        .tool-btn-item {
+            padding: 7px 11px !important;
+            font-size: 12.5px !important;
+            font-weight: 600 !important;
+            border-radius: 8px !important;
+            border: 1px solid #cbd5e1 !important;
+            background: white !important;
+            color: #334155 !important;
+            box-shadow: none !important;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            user-select: none;
+        }
+
+        .tool-btn-item:hover,
+        .tool-btn-item.active {
+            background: var(--primary) !important;
+            color: white !important;
+            border-color: var(--primary) !important;
+            transform: none !important;
+        }
+
+        .tool-btn-danger:hover {
+            background: #ef4444 !important;
+            color: white !important;
+            border-color: #ef4444 !important;
+        }
+
+        .color-dot {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            display: inline-block;
+            cursor: pointer;
+            border: 2px solid #cbd5e1;
+            transition: transform 0.15s;
+        }
+
+        .color-dot:hover,
+        .color-dot.active {
+            transform: scale(1.25);
+            border-color: #0f172a;
+        }
+
+        .stage-scroll-box {
+            width: 100%;
+            overflow: auto;
+            display: flex;
+            justify-content: center;
+            padding: 12px;
+        }
+
+        .page-canvas-wrapper {
+            position: relative;
+            background: white;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
+            border-radius: 4px;
+            transform-origin: top center;
+            transition: transform 0.18s ease;
+        }
+
+        .draw-canvas-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 8;
+        }
+
+        .draw-canvas-overlay.drawing-mode {
+            pointer-events: auto;
+            cursor: crosshair;
+        }
+
+        .overlay-item {
+            position: absolute;
+            border: 1.5px dashed #3b82f6;
+            background: rgba(59, 130, 246, 0.06);
+            border-radius: 4px;
+            cursor: move;
+            user-select: none;
+            display: flex;
+            align-items: flex-start;
+            justify-content: flex-start;
+            box-sizing: border-box;
+            z-index: 12;
+        }
+
+        .overlay-item.selected-item {
+            border: 2px solid #2563eb !important;
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.2);
+        }
+
+        .overlay-item.whiteout-type {
+            border: 1.5px dashed #94a3b8;
+            background: #ffffff;
+        }
+
+        .overlay-item.redact-type {
+            border: 2px solid #0f172a;
+            background: repeating-linear-gradient(-45deg, #0f172a, #0f172a 8px, #1e293b 8px, #1e293b 16px);
+            color: #f8fafc;
+            align-items: center;
+            justify-content: center;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+        }
+
+        .overlay-item.highlight-type {
+            border: 1.5px dashed #eab308;
+        }
+
+        .overlay-delete-btn {
+            position: absolute;
+            top: -11px;
+            right: -11px;
+            background: #ef4444 !important;
+            color: white !important;
+            border: none !important;
+            padding: 0 !important;
+            width: 22px;
+            height: 22px;
+            border-radius: 50% !important;
+            font-size: 13px !important;
+            cursor: pointer;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.25) !important;
+            z-index: 25;
+        }
+
+        .overlay-resize-handle {
+            position: absolute;
+            bottom: -6px;
+            right: -6px;
+            width: 13px;
+            height: 13px;
+            background: #2563eb;
+            border: 2px solid white;
+            border-radius: 3px;
+            cursor: nwse-resize;
+            display: none;
+            z-index: 25;
+            box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+        }
+
+        .overlay-item:hover .overlay-delete-btn,
+        .overlay-item.selected-item .overlay-delete-btn,
+        .overlay-item:hover .overlay-resize-handle,
+        .overlay-item.selected-item .overlay-resize-handle {
+            display: flex;
+        }
+
+        .overlay-text-inner {
+            width: 100%;
+            height: 100%;
+            outline: none;
+            padding: 4px 6px;
+            cursor: text;
+            line-height: 1.25;
+            overflow: hidden;
+            word-break: break-word;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <div class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <button class="toggle-btn" onclick="toggleSidebar()" title="Menu">☰</button>
+                <h1>📄 PDF Suite Pro</h1>
+                <p>Ferramentas profissionais</p>
+            </div>
+            <nav class="sidebar-nav"></nav>
+        </div>
+
+        <div class="content-area">
+            <div class="content-breadcrumb">
+                ✏️ Editor Visual de PDF Pro & Redação Definitiva LGPD
+            </div>
+
+            <div style="margin-top: 30px;">
+                <div class="card" id="editTool">
+                    <div class="tool-header">
+                        <h2>✏️ Editor Visual de PDF Pro</h2>
+                        <p>Adicione textos, imagens, formas redimensionáveis, caneta livre, marca-texto, numeração e <strong>Tarja LGPD</strong> (remove definitivamente o texto oculto sob a tarja).</p>
+                    </div>
+
+                    <input id="editPdfInput" type="file" accept=".pdf" style="display:none;" />
+
+                    <div class="suite-dropzone" id="editDropzone">
+                        <div class="suite-dropzone-icon">✏️</div>
+                        <h3>Selecione ou arraste o arquivo PDF para Editar</h3>
+                        <p>Atalhos suportados: Ctrl+Z (Desfazer), Ctrl+Y (Refazer), Ctrl+C / Ctrl+V e Delete</p>
+                        <span class="browse-pill">Abrir PDF no Editor</span>
+                    </div>
+
+                    <div class="editor-workspace" id="editorWorkspace" style="display: none;">
+                        <div class="thumbs-sidebar" id="thumbsSidebar"></div>
+
+                        <div class="editor-main-stage">
+                            <div class="toolbar-ribbon">
+                                <button type="button" class="tool-btn-item" onclick="undo()" title="Desfazer (Ctrl+Z)">↩️</button>
+                                <button type="button" class="tool-btn-item" onclick="redo()" title="Refazer (Ctrl+Y)">↪️</button>
+                                <button type="button" class="tool-btn-item" onclick="copySelectedOverlay()" title="Copiar (Ctrl+C)">📋</button>
+                                <button type="button" class="tool-btn-item" onclick="pasteOverlay()" title="Colar (Ctrl+V)">📥</button>
+
+                                <div style="height: 22px; width: 1px; background: #cbd5e1; margin: 0 2px;"></div>
+
+                                <button type="button" class="tool-btn-item" onclick="addTextOverlay()">✏️ Texto</button>
+                                <button type="button" class="tool-btn-item" id="penToolBtn" onclick="togglePenMode()">🖌️ Caneta</button>
+                                <button type="button" class="tool-btn-item" onclick="addArrowOverlay()">↗️ Seta</button>
+                                <button type="button" class="tool-btn-item" onclick="addShapeOverlay('rect')">▭ Retângulo</button>
+                                <button type="button" class="tool-btn-item" onclick="addShapeOverlay('circle')">◯ Elipse</button>
+                                <button type="button" class="tool-btn-item" onclick="addHighlightOverlay()">🖍️ Grifar</button>
+                                <button type="button" class="tool-btn-item" onclick="addWhiteoutOverlay()" title="Cobre visualmente com caixa branca">⬜ Borracha</button>
+                                <button type="button" class="tool-btn-item" onclick="addRedactOverlay()" title="Remove permanentemente o texto/imagem sob a tarja (LGPD)">⬛ Tarja LGPD</button>
+                                <button type="button" class="tool-btn-item" onclick="triggerImageOverlay()">🖼️ Imagem</button>
+
+                                <div style="height: 22px; width: 1px; background: #cbd5e1; margin: 0 2px;"></div>
+
+                                <div style="display: flex; align-items: center; gap: 5px;">
+                                    <span class="color-dot active" style="background: #000000;" onclick="setColor('#000000', this)" title="Preto"></span>
+                                    <span class="color-dot" style="background: #1e40af;" onclick="setColor('#1e40af', this)" title="Azul"></span>
+                                    <span class="color-dot" style="background: #dc2626;" onclick="setColor('#dc2626', this)" title="Vermelho"></span>
+                                    <span class="color-dot" style="background: #10b981;" onclick="setColor('#10b981', this)" title="Verde"></span>
+                                    <span class="color-dot" style="background: #eab308;" onclick="setColor('#eab308', this)" title="Amarelo"></span>
+                                </div>
+
+                                <select id="fontSizeSelect" style="padding: 6px; border-radius: 6px; border: 1px solid #cbd5e1; font-size: 12px; font-weight: 600;" onchange="updateFontSize(parseInt(this.value, 10))">
+                                    <option value="12">12px</option>
+                                    <option value="16" selected>16px</option>
+                                    <option value="20">20px</option>
+                                    <option value="26">26px</option>
+                                    <option value="34">34px</option>
+                                </select>
+
+                                <div style="height: 22px; width: 1px; background: #cbd5e1; margin: 0 2px;"></div>
+
+                                <button type="button" class="tool-btn-item" onclick="rotateCurrentPage()">🔄 Girar</button>
+                                <button type="button" class="tool-btn-item" onclick="addBlankPage()">➕ Pág Branca</button>
+                                <button type="button" class="tool-btn-item tool-btn-danger" id="toggleDeletePageBtn" onclick="toggleDeleteCurrentPage()">🗑️ Excluir Pág</button>
+
+                                <div style="display: flex; gap: 4px; margin-left: auto;">
+                                    <button type="button" class="tool-btn-item" onclick="changeZoom(-0.15)" title="Diminuir Zoom">➖</button>
+                                    <button type="button" class="tool-btn-item" onclick="changeZoom(0.15)" title="Aumentar Zoom">➕</button>
+                                    <button type="button" class="tool-btn-item" onclick="resetEditorFile()" title="Trocar PDF">📂 Novo</button>
+                                </div>
+
+                                <input id="overlayImgInput" type="file" accept="image/*" style="display:none;" onchange="handleImageOverlaySelect(event)" />
+                            </div>
+
+                            <div style="width: 100%; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; font-size: 13px; font-weight: 600; color: #334155;">
+                                <label style="display:inline-flex; align-items:center; gap:8px; cursor:pointer;">
+                                    <input type="checkbox" id="addPageNumbersCheck" style="width: 16px; height: 16px; cursor: pointer;" />
+                                    🔢 Adicionar Numeração de Páginas no Rodapé ("Página X de Y")
+                                </label>
+                                <span style="font-size: 12px; color: #64748b;">Dica: arraste o canto inferior direito azul de qualquer caixa para redimensioná-la.</span>
+                            </div>
+
+                            <div class="stage-scroll-box">
+                                <div class="page-canvas-wrapper" id="pageCanvasWrapper" onclick="deselectAll()">
+                                    <canvas id="pdfMainCanvas"></canvas>
+                                    <canvas id="drawCanvasOverlay" class="draw-canvas-overlay"></canvas>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="saveEditContainer" style="display: none; margin-top: 24px;">
+                        <button id="editToolBtn" class="action-btn-full" onclick="saveEditedPdf()">
+                            💾 Salvar PDF Editado
+                        </button>
+                    </div>
+
+                    <div class="progress-wrap" id="editToolProgress" style="display: none;">
+                        <div class="progress"><span id="editToolProgressBar" style="width: 0%;"></span></div>
+                        <div class="status" id="editToolStatus">Processando edições...</div>
+                    </div>
+
+                    <div id="editToolDownload" class="download-links"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="../js/shared.js"></script>
+    <script>
+        const EDITOR_SCALE = 1.25;
+        let currentFile = null;
+        let pdfDoc = null;
+        let currentPageNum = 1;
+        let currentZoom = 1.0;
+
+        let currentColor = '#000000';
+        let currentFontSize = 16;
+        let isPenMode = false;
+        let isDrawingPen = false;
+        let currentStrokePoints = [];
+        let penBound = false;
+
+        let overlays = [];
+        let pageOps = {};
+        let addBlanks = [];
+
+        let historyStack = [];
+        let redoStack = [];
+        let selectedOverlay = null;
+        let clipboardOverlay = null;
+
+        document.addEventListener('DOMContentLoaded', () => {
+            bindDropzone(
+                document.getElementById('editDropzone'),
+                document.getElementById('editPdfInput'),
+                files => loadPdfForEditor(files[0])
+            );
+            initPenCanvas();
+        });
+
+        window.addEventListener('keydown', (e) => {
+            if (document.activeElement && (document.activeElement.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName))) {
+                return;
+            }
+            const isCtrl = e.ctrlKey || e.metaKey;
+            if (isCtrl && e.key.toLowerCase() === 'z') {
+                e.preventDefault();
+                if (e.shiftKey) redo();
+                else undo();
+            } else if (isCtrl && e.key.toLowerCase() === 'y') {
+                e.preventDefault();
+                redo();
+            } else if (isCtrl && e.key.toLowerCase() === 'c') {
+                if (selectedOverlay) {
+                    e.preventDefault();
+                    copySelectedOverlay();
+                }
+            } else if (isCtrl && e.key.toLowerCase() === 'v') {
+                if (clipboardOverlay) {
+                    e.preventDefault();
+                    pasteOverlay();
+                }
+            } else if (e.key === 'Delete' || e.key === 'Backspace') {
+                if (selectedOverlay) {
+                    e.preventDefault();
+                    deleteSelectedOverlay();
+                }
+            }
+        });
+
+        function pushHistory() {
+            historyStack.push({
+                overlays: JSON.parse(JSON.stringify(overlays)),
+                pageOps: JSON.parse(JSON.stringify(pageOps)),
+                addBlanks: JSON.parse(JSON.stringify(addBlanks))
+            });
+            if (historyStack.length > 50) historyStack.shift();
+            redoStack = [];
+        }
+
+        function undo() {
+            if (historyStack.length === 0) return;
+            redoStack.push({
+                overlays: JSON.parse(JSON.stringify(overlays)),
+                pageOps: JSON.parse(JSON.stringify(pageOps)),
+                addBlanks: JSON.parse(JSON.stringify(addBlanks))
+            });
+            const prev = historyStack.pop();
+            overlays = prev.overlays;
+            pageOps = prev.pageOps;
+            addBlanks = prev.addBlanks;
+            selectedOverlay = null;
+            refreshThumbsStatus();
+            syncOverlaysOnStage();
+        }
+
+        function redo() {
+            if (redoStack.length === 0) return;
+            historyStack.push({
+                overlays: JSON.parse(JSON.stringify(overlays)),
+                pageOps: JSON.parse(JSON.stringify(pageOps)),
+                addBlanks: JSON.parse(JSON.stringify(addBlanks))
+            });
+            const next = redoStack.pop();
+            overlays = next.overlays;
+            pageOps = next.pageOps;
+            addBlanks = next.addBlanks;
+            selectedOverlay = null;
+            refreshThumbsStatus();
+            syncOverlaysOnStage();
+        }
+
+        function deselectAll() {
+            selectedOverlay = null;
+            document.querySelectorAll('.overlay-item').forEach(el => el.classList.remove('selected-item'));
+        }
+
+        function selectOverlay(o, el) {
+            selectedOverlay = o;
+            document.querySelectorAll('.overlay-item').forEach(item => item.classList.remove('selected-item'));
+            if (el) el.classList.add('selected-item');
+        }
+
+        function copySelectedOverlay() {
+            if (!selectedOverlay) return showToast('Selecione um elemento na página primeiro.', 'info');
+            clipboardOverlay = JSON.parse(JSON.stringify(selectedOverlay));
+            showToast('Elemento copiado! Use Ctrl+V para colar.', 'info', 2500);
+        }
+
+        function pasteOverlay() {
+            if (!clipboardOverlay) return showToast('Nenhum elemento copiado ainda.', 'warning');
+            pushHistory();
+            const newObj = JSON.parse(JSON.stringify(clipboardOverlay));
+            newObj.page = currentPageNum - 1;
+            newObj.x_pct = Math.min(82, (newObj.x_pct || 25) + 3);
+            newObj.y_pct = Math.min(82, (newObj.y_pct || 25) + 3);
+            overlays.push(newObj);
+            selectedOverlay = newObj;
+            syncOverlaysOnStage();
+        }
+
+        function deleteSelectedOverlay() {
+            if (!selectedOverlay) return;
+            pushHistory();
+            overlays = overlays.filter(o => o !== selectedOverlay);
+            selectedOverlay = null;
+            syncOverlaysOnStage();
+        }
+
+        async function loadPdfForEditor(file) {
+            if (!file || !file.name.toLowerCase().endsWith('.pdf')) {
+                return showToast('Selecione um arquivo PDF válido.', 'warning');
+            }
+            currentFile = file;
+            document.getElementById('editDropzone').style.display = 'none';
+            document.getElementById('editorWorkspace').style.display = 'grid';
+            document.getElementById('saveEditContainer').style.display = 'block';
+            document.getElementById('editToolDownload').textContent = '';
+
+            const arrayBuffer = await file.arrayBuffer();
+            pdfDoc = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+
+            overlays = [];
+            pageOps = {};
+            addBlanks = [];
+            historyStack = [];
+            redoStack = [];
+            selectedOverlay = null;
+            currentPageNum = 1;
+            currentZoom = 1.0;
+            document.getElementById('pageCanvasWrapper').style.transform = 'scale(1)';
+
+            await renderThumbnails();
+            await renderPageStage(1);
+        }
+
+        function resetEditorFile() {
+            currentFile = null;
+            pdfDoc = null;
+            document.getElementById('editPdfInput').value = '';
+            document.getElementById('editDropzone').style.display = 'block';
+            document.getElementById('editorWorkspace').style.display = 'none';
+            document.getElementById('saveEditContainer').style.display = 'none';
+            document.getElementById('editToolProgress').style.display = 'none';
+            document.getElementById('editToolDownload').textContent = '';
+        }
+
+        function setColor(hex, el) {
+            currentColor = hex;
+            document.querySelectorAll('.color-dot').forEach(d => d.classList.remove('active'));
+            if (el) el.classList.add('active');
+
+            if (selectedOverlay && ['text', 'shape', 'arrow', 'highlight', 'redact'].includes(selectedOverlay.type)) {
+                pushHistory();
+                selectedOverlay.color = hex;
+                syncOverlaysOnStage();
+            }
+        }
+
+        function updateFontSize(sz) {
+            currentFontSize = sz;
+            if (selectedOverlay && selectedOverlay.type === 'text') {
+                pushHistory();
+                selectedOverlay.fontSize = sz;
+                syncOverlaysOnStage();
+            }
+        }
+
+        function changeZoom(delta) {
+            currentZoom = Math.max(0.55, Math.min(2.0, +(currentZoom + delta).toFixed(2)));
+            document.getElementById('pageCanvasWrapper').style.transform = `scale(${currentZoom})`;
+        }
+
+        async function renderThumbnails() {
+            const sidebar = document.getElementById('thumbsSidebar');
+            sidebar.textContent = '';
+
+            for (let i = 1; i <= pdfDoc.numPages; i++) {
+                const page = await pdfDoc.getPage(i);
+                const viewport = page.getViewport({ scale: 0.22 });
+
+                const item = document.createElement('div');
+                item.className = `thumb-item ${i === currentPageNum ? 'active' : ''}`;
+                item.id = `thumb-${i}`;
+                item.onclick = () => switchPage(i);
+
+                const canvas = document.createElement('canvas');
+                const ctx = canvas.getContext('2d');
+                canvas.width = viewport.width;
+                canvas.height = viewport.height;
+                canvas.style.width = '100%';
+
+                await page.render({ canvasContext: ctx, viewport }).promise;
+
+                const label = document.createElement('div');
+                label.style.cssText = 'font-size:11px; font-weight:700; margin-top:4px;';
+                label.textContent = `Pág ${i}`;
+
+                const extraInfo = document.createElement('div');
+                extraInfo.id = `thumb-extra-${i}`;
+
+                item.appendChild(canvas);
+                item.appendChild(label);
+                item.appendChild(extraInfo);
+                sidebar.appendChild(item);
+            }
+            refreshThumbsStatus();
+        }
+
+        function refreshThumbsStatus() {
+            if (!pdfDoc) return;
+            for (let i = 1; i <= pdfDoc.numPages; i++) {
+                const pIdx = i - 1;
+                const op = pageOps[String(pIdx)] || {};
+                const thumb = document.getElementById(`thumb-${i}`);
+                const extra = document.getElementById(`thumb-extra-${i}`);
+                if (thumb) {
+                    thumb.classList.toggle('deleted', !!op.deleted);
+                    const tCanvas = thumb.querySelector('canvas');
+                    if (tCanvas) tCanvas.style.transform = `rotate(${op.rotate || 0}deg)`;
+                }
+                if (extra) {
+                    const blanksAfter = addBlanks.filter(x => x === pIdx).length;
+                    extra.innerHTML = blanksAfter > 0 ? `<span class="thumb-blank-badge">+${blanksAfter} em branco</span>` : '';
+                }
+            }
+            const curDeleted = !!(pageOps[String(currentPageNum - 1)] || {}).deleted;
+            const delBtn = document.getElementById('toggleDeletePageBtn');
+            if (delBtn) {
+                delBtn.textContent = curDeleted ? '♻️ Restaurar Pág' : '🗑️ Excluir Pág';
+            }
+            const curRot = ((pageOps[String(currentPageNum - 1)] || {}).rotate) || 0;
+            document.getElementById('pdfMainCanvas').style.transform = `rotate(${curRot}deg)`;
+        }
+
+        function switchPage(pageNum) {
+            currentPageNum = pageNum;
+            selectedOverlay = null;
+            document.querySelectorAll('.thumb-item').forEach((el, idx) => {
+                el.classList.toggle('active', idx + 1 === pageNum);
+            });
+            renderPageStage(pageNum);
+        }
+
+        async function renderPageStage(pageNum) {
+            const page = await pdfDoc.getPage(pageNum);
+            const viewport = page.getViewport({ scale: EDITOR_SCALE });
+
+            const canvas = document.getElementById('pdfMainCanvas');
+            const ctx = canvas.getContext('2d');
+            canvas.width = viewport.width;
+            canvas.height = viewport.height;
+
+            const drawOverlay = document.getElementById('drawCanvasOverlay');
+            drawOverlay.width = viewport.width;
+            drawOverlay.height = viewport.height;
+
+            const wrapper = document.getElementById('pageCanvasWrapper');
+            wrapper.style.width = viewport.width + 'px';
+            wrapper.style.height = viewport.height + 'px';
+
+            await page.render({ canvasContext: ctx, viewport }).promise;
+            refreshThumbsStatus();
+            syncOverlaysOnStage();
+        }
+
+        function togglePenMode() {
+            isPenMode = !isPenMode;
+            document.getElementById('penToolBtn').classList.toggle('active', isPenMode);
+            document.getElementById('drawCanvasOverlay').classList.toggle('drawing-mode', isPenMode);
+            if (isPenMode) deselectAll();
+        }
+
+        function initPenCanvas() {
+            if (penBound) return;
+            penBound = true;
+
+            const canvas = document.getElementById('drawCanvasOverlay');
+            const ctx = canvas.getContext('2d');
+
+            canvas.addEventListener('mousedown', (e) => {
+                if (!isPenMode) return;
+                e.stopPropagation();
+                isDrawingPen = true;
+                currentStrokePoints = [];
+
+                const rect = canvas.getBoundingClientRect();
+                const x = (e.clientX - rect.left) / currentZoom;
+                const y = (e.clientY - rect.top) / currentZoom;
+
+                ctx.beginPath();
+                ctx.strokeStyle = currentColor;
+                ctx.lineWidth = 3;
+                ctx.lineCap = 'round';
+                ctx.lineJoin = 'round';
+                ctx.moveTo(x, y);
+
+                currentStrokePoints.push([(x / canvas.width) * 100, (y / canvas.height) * 100]);
+            });
+
+            canvas.addEventListener('mousemove', (e) => {
+                if (!isPenMode || !isDrawingPen) return;
+                const rect = canvas.getBoundingClientRect();
+                const x = (e.clientX - rect.left) / currentZoom;
+                const y = (e.clientY - rect.top) / currentZoom;
+
+                ctx.lineTo(x, y);
+                ctx.stroke();
+                currentStrokePoints.push([(x / canvas.width) * 100, (y / canvas.height) * 100]);
+            });
+
+            window.addEventListener('mouseup', () => {
+                if (isPenMode && isDrawingPen) {
+                    isDrawingPen = false;
+                    if (currentStrokePoints.length > 1) {
+                        pushHistory();
+                        overlays.push({
+                            page: currentPageNum - 1,
+                            type: 'draw',
+                            color: currentColor,
+                            strokeWidth: 3,
+                            points: currentStrokePoints
+                        });
+                    }
+                    currentStrokePoints = [];
+                }
+            });
+        }
+
+        function redrawPenStrokesOnStage() {
+            const canvas = document.getElementById('drawCanvasOverlay');
+            const ctx = canvas.getContext('2d');
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            const pageIdx = currentPageNum - 1;
+            overlays.filter(o => o.page === pageIdx && o.type === 'draw').forEach(stroke => {
+                if (!stroke.points || stroke.points.length < 2) return;
+                ctx.beginPath();
+                ctx.strokeStyle = stroke.color || '#000000';
+                ctx.lineWidth = stroke.strokeWidth || 3;
+                ctx.lineCap = 'round';
+                ctx.lineJoin = 'round';
+                stroke.points.forEach((pt, idx) => {
+                    const px = (pt[0] / 100.0) * canvas.width;
+                    const py = (pt[1] / 100.0) * canvas.height;
+                    if (idx === 0) ctx.moveTo(px, py);
+                    else ctx.lineTo(px, py);
+                });
+                ctx.stroke();
+            });
+        }
+
+        function syncOverlaysOnStage() {
+            const wrapper = document.getElementById('pageCanvasWrapper');
+            wrapper.querySelectorAll('.overlay-item').forEach(el => el.remove());
+
+            redrawPenStrokesOnStage();
+
+            const pageIdx = currentPageNum - 1;
+            overlays.filter(o => o.page === pageIdx && o.type !== 'draw').forEach(o => {
+                wrapper.appendChild(createOverlayElement(o));
+            });
+        }
+
+        function createOverlayElement(o) {
+            const wrapper = document.getElementById('pageCanvasWrapper');
+            const wWidth = wrapper.offsetWidth;
+            const wHeight = wrapper.offsetHeight;
+
+            const el = document.createElement('div');
+            el.className = `overlay-item ${o.type}-type`;
+            if (o === selectedOverlay) el.classList.add('selected-item');
+
+            el.onclick = (e) => {
+                e.stopPropagation();
+                selectOverlay(o, el);
+            };
+
+            el.style.left = ((o.x_pct / 100.0) * wWidth) + 'px';
+            el.style.top = ((o.y_pct / 100.0) * wHeight) + 'px';
+            el.style.width = ((o.w_pct / 100.0) * wWidth) + 'px';
+            el.style.height = ((o.h_pct / 100.0) * wHeight) + 'px';
+
+            if (o.type === 'text') {
+                const textInner = document.createElement('div');
+                textInner.className = 'overlay-text-inner';
+                textInner.contentEditable = true;
+                textInner.style.color = o.color || currentColor;
+                textInner.style.fontSize = (o.fontSize || currentFontSize) + 'px';
+                textInner.textContent = o.text || 'Digite aqui...';
+                textInner.onmousedown = (e) => e.stopPropagation();
+                textInner.onfocus = () => selectOverlay(o, el);
+                textInner.onblur = () => {
+                    if (o.text !== textInner.innerText) {
+                        pushHistory();
+                        o.text = textInner.innerText;
+                    }
+                };
+                el.appendChild(textInner);
+            } else if (o.type === 'image') {
+                const img = document.createElement('img');
+                img.src = o.image_data;
+                img.style.cssText = 'width:100%; height:100%; object-fit:contain; pointer-events:none;';
+                el.appendChild(img);
+            } else if (o.type === 'whiteout') {
+                el.style.background = '#ffffff';
+            } else if (o.type === 'redact') {
+                el.textContent = 'TARJA LGPD';
+            } else if (o.type === 'highlight') {
+                const hex = o.color || '#eab308';
+                el.style.background = hex + '59'; // ~35% alpha
+            } else if (o.type === 'arrow') {
+                el.style.border = '1px dashed transparent';
+                el.style.background = 'transparent';
+                const col = escapeHtml(o.color || '#dc2626');
+                el.innerHTML = `<svg width="100%" height="100%" preserveAspectRatio="none" viewBox="0 0 100 40"><line x1="0" y1="20" x2="86" y2="20" stroke="${col}" stroke-width="4" /><polygon points="84,8 100,20 84,32" fill="${col}" /></svg>`;
+            } else if (o.type === 'shape') {
+                el.style.border = `3px solid ${o.color || currentColor}`;
+                el.style.background = 'transparent';
+                if (o.shapeKind === 'circle') el.style.borderRadius = '50%';
+            }
+
+            const delBtn = document.createElement('button');
+            delBtn.type = 'button';
+            delBtn.className = 'overlay-delete-btn';
+            delBtn.textContent = '×';
+            delBtn.onclick = (e) => {
+                e.stopPropagation();
+                pushHistory();
+                overlays = overlays.filter(item => item !== o);
+                if (selectedOverlay === o) selectedOverlay = null;
+                syncOverlaysOnStage();
+            };
+            el.appendChild(delBtn);
+
+            const resizeHandle = document.createElement('div');
+            resizeHandle.className = 'overlay-resize-handle';
+            resizeHandle.title = 'Arraste para redimensionar';
+            el.appendChild(resizeHandle);
+
+            attachDragAndResize(el, resizeHandle, o);
+            return el;
+        }
+
+        // Eventos limpos por gesto (sem acumular listeners globais)
+        function attachDragAndResize(el, resizeHandle, o) {
+            el.addEventListener('mousedown', (e) => {
+                if (e.target === resizeHandle || e.target.classList.contains('overlay-delete-btn') || e.target.isContentEditable) {
+                    return;
+                }
+                e.preventDefault();
+                e.stopPropagation();
+                selectOverlay(o, el);
+
+                const wrapper = document.getElementById('pageCanvasWrapper');
+                const startX = e.clientX;
+                const startY = e.clientY;
+                const startLeft = el.offsetLeft;
+                const startTop = el.offsetTop;
+                let moved = false;
+
+                function onMove(ev) {
+                    const dx = (ev.clientX - startX) / currentZoom;
+                    const dy = (ev.clientY - startY) / currentZoom;
+                    if (Math.abs(dx) > 1 || Math.abs(dy) > 1) {
+                        if (!moved) {
+                            pushHistory();
+                            moved = true;
+                        }
+                        const newLeft = Math.max(0, Math.min(startLeft + dx, wrapper.offsetWidth - el.offsetWidth));
+                        const newTop = Math.max(0, Math.min(startTop + dy, wrapper.offsetHeight - el.offsetHeight));
+                        el.style.left = newLeft + 'px';
+                        el.style.top = newTop + 'px';
+                        o.x_pct = (newLeft / wrapper.offsetWidth) * 100;
+                        o.y_pct = (newTop / wrapper.offsetHeight) * 100;
+                    }
+                }
+
+                function onUp() {
+                    window.removeEventListener('mousemove', onMove);
+                    window.removeEventListener('mouseup', onUp);
+                }
+
+                window.addEventListener('mousemove', onMove);
+                window.addEventListener('mouseup', onUp);
+            });
+
+            resizeHandle.addEventListener('mousedown', (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                selectOverlay(o, el);
+                pushHistory();
+
+                const wrapper = document.getElementById('pageCanvasWrapper');
+                const startX = e.clientX;
+                const startY = e.clientY;
+                const startW = el.offsetWidth;
+                const startH = el.offsetHeight;
+
+                function onResizeMove(ev) {
+                    const dx = (ev.clientX - startX) / currentZoom;
+                    const dy = (ev.clientY - startY) / currentZoom;
+                    const newW = Math.max(24, Math.min(startW + dx, wrapper.offsetWidth - el.offsetLeft));
+                    const newH = Math.max(16, Math.min(startH + dy, wrapper.offsetHeight - el.offsetTop));
+                    el.style.width = newW + 'px';
+                    el.style.height = newH + 'px';
+                    o.w_pct = (newW / wrapper.offsetWidth) * 100;
+                    o.h_pct = (newH / wrapper.offsetHeight) * 100;
+                }
+
+                function onResizeUp() {
+                    window.removeEventListener('mousemove', onResizeMove);
+                    window.removeEventListener('mouseup', onResizeUp);
+                }
+
+                window.addEventListener('mousemove', onResizeMove);
+                window.addEventListener('mouseup', onResizeUp);
+            });
+        }
+
+        function disablePenIfActive() {
+            if (isPenMode) togglePenMode();
+        }
+
+        function addTextOverlay() {
+            disablePenIfActive();
+            pushHistory();
+            const o = { page: currentPageNum - 1, type: 'text', x_pct: 28, y_pct: 28, w_pct: 32, h_pct: 7, text: 'Novo Texto', color: currentColor, fontSize: currentFontSize };
+            overlays.push(o);
+            selectedOverlay = o;
+            syncOverlaysOnStage();
+        }
+
+        function addArrowOverlay() {
+            disablePenIfActive();
+            pushHistory();
+            const o = { page: currentPageNum - 1, type: 'arrow', x_pct: 30, y_pct: 40, w_pct: 25, h_pct: 5, color: currentColor === '#000000' ? '#dc2626' : currentColor };
+            overlays.push(o);
+            selectedOverlay = o;
+            syncOverlaysOnStage();
+        }
+
+        function addShapeOverlay(kind) {
+            disablePenIfActive();
+            pushHistory();
+            const o = { page: currentPageNum - 1, type: 'shape', shapeKind: kind, x_pct: 34, y_pct: 34, w_pct: 22, h_pct: 14, color: currentColor };
+            overlays.push(o);
+            selectedOverlay = o;
+            syncOverlaysOnStage();
+        }
+
+        function addWhiteoutOverlay() {
+            disablePenIfActive();
+            pushHistory();
+            const o = { page: currentPageNum - 1, type: 'whiteout', x_pct: 30, y_pct: 40, w_pct: 28, h_pct: 5 };
+            overlays.push(o);
+            selectedOverlay = o;
+            syncOverlaysOnStage();
+        }
+
+        function addRedactOverlay() {
+            disablePenIfActive();
+            pushHistory();
+            const o = { page: currentPageNum - 1, type: 'redact', x_pct: 30, y_pct: 42, w_pct: 30, h_pct: 5, color: '#000000' };
+            overlays.push(o);
+            selectedOverlay = o;
+            syncOverlaysOnStage();
+            showToast('Tarja LGPD inserida: o conteúdo sob ela será destruído permanentemente ao salvar.', 'info');
+        }
+
+        function addHighlightOverlay() {
+            disablePenIfActive();
+            pushHistory();
+            const hlColor = currentColor === '#000000' ? '#eab308' : currentColor;
+            const o = { page: currentPageNum - 1, type: 'highlight', x_pct: 25, y_pct: 48, w_pct: 40, h_pct: 4, color: hlColor };
+            overlays.push(o);
+            selectedOverlay = o;
+            syncOverlaysOnStage();
+        }
+
+        function triggerImageOverlay() {
+            disablePenIfActive();
+            document.getElementById('overlayImgInput').click();
+        }
+
+        function handleImageOverlaySelect(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (event) => {
+                pushHistory();
+                const o = { page: currentPageNum - 1, type: 'image', x_pct: 32, y_pct: 32, w_pct: 28, h_pct: 18, image_data: event.target.result };
+                overlays.push(o);
+                selectedOverlay = o;
+                syncOverlaysOnStage();
+            };
+            reader.readAsDataURL(file);
+            e.target.value = '';
+        }
+
+        function rotateCurrentPage() {
+            pushHistory();
+            const pStr = String(currentPageNum - 1);
+            pageOps[pStr] = pageOps[pStr] || { rotate: 0, deleted: false };
+            pageOps[pStr].rotate = (pageOps[pStr].rotate + 90) % 360;
+            refreshThumbsStatus();
+        }
+
+        function toggleDeleteCurrentPage() {
+            pushHistory();
+            const pStr = String(currentPageNum - 1);
+            pageOps[pStr] = pageOps[pStr] || { rotate: 0, deleted: false };
+            pageOps[pStr].deleted = !pageOps[pStr].deleted;
+            refreshThumbsStatus();
+            showToast(
+                pageOps[pStr].deleted ? `Página ${currentPageNum} marcada para exclusão.` : `Página ${currentPageNum} restaurada.`,
+                pageOps[pStr].deleted ? 'warning' : 'success',
+                2500
+            );
+        }
+
+        function addBlankPage() {
+            pushHistory();
+            addBlanks.push(currentPageNum - 1);
+            refreshThumbsStatus();
+            showToast(`Folha em branco agendada após a Página ${currentPageNum}.`, 'info', 2600);
+        }
+
+        async function saveEditedPdf() {
+            if (!currentFile) return;
+            startProcessing('editTool', 'Aplicando edições e redações no documento PDF...');
+
+            const addNumbers = document.getElementById('addPageNumbersCheck').checked;
+            const serverInfo = await PdfBridge.checkServer();
+
+            if (serverInfo && serverInfo.status === 'online') {
+                try {
+                    const editsPayload = {
+                        overlays,
+                        page_ops: pageOps,
+                        add_blanks: addBlanks,
+                        add_page_numbers: addNumbers,
+                        canvas_scale: EDITOR_SCALE
+                    };
+
+                    const formData = new FormData();
+                    formData.append('file', currentFile);
+                    formData.append('edits', JSON.stringify(editsPayload));
+
+                    const { data, downloadUrl } = await PdfBridge.runTask('/edit-pdf', formData, {
+                        onProgress: (p, msg) => updateProgress('editTool', p, msg)
+                    });
+
+                    document.getElementById('editToolBtn').disabled = false;
+                    updateProgress('editTool', 100, data.detail || 'PDF editado com sucesso!');
+
+                    const dlArea = document.getElementById('editToolDownload');
+                    dlArea.textContent = '';
+                    const a = document.createElement('a');
+                    a.href = downloadUrl;
+                    a.download = data.filename || `editado_${currentFile.name}`;
+                    a.className = 'download-btn-banner';
+                    a.textContent = `📥 Baixar ${data.filename || 'PDF Editado'}`;
+                    dlArea.appendChild(a);
+
+                    showToast('PDF editado salvo com sucesso!', 'success');
+                    return;
+                } catch (e) {
+                    finishProcessing('editTool', null, null, 'Erro: ' + e.message);
+                    return;
+                }
+            }
+
+            // Fallback 100% Offline no Navegador usando pdf-lib (exceto Tarja LGPD que requer redação de stream no Python)
+            if (overlays.some(o => o.type === 'redact')) {
+                finishProcessing('editTool', null, null, 'Erro: A Tarja LGPD definitiva exige o motor Python local (execute iniciar_suite.bat) para destruir os dados ocultos do PDF com segurança.');
+                return;
+            }
+
+            try {
+                const srcDoc = await PDFLib.PDFDocument.load(await currentFile.arrayBuffer());
+                const font = await srcDoc.embedFont(PDFLib.StandardFonts.Helvetica);
+                const srcPages = srcDoc.getPages();
+
+                const parseRgb = (hex) => {
+                    const c = (hex || '#000000').replace('#', '');
+                    return PDFLib.rgb(
+                        parseInt(c.slice(0, 2), 16) / 255,
+                        parseInt(c.slice(2, 4), 16) / 255,
+                        parseInt(c.slice(4, 6), 16) / 255
+                    );
+                };
+
+                for (let idx = 0; idx < overlays.length; idx++) {
+                    const item = overlays[idx];
+                    const pg = srcPages[item.page];
+                    if (!pg) continue;
+                    const { width: pw, height: ph } = pg.getSize();
+                    const w = Math.max(8, ((item.w_pct || 20) / 100) * pw);
+                    const h = Math.max(8, ((item.h_pct || 10) / 100) * ph);
+                    const x = ((item.x_pct || 0) / 100) * pw;
+                    const y = ph - (((item.y_pct || 0) / 100) * ph) - h;
+                    const col = parseRgb(item.color || '#000000');
+                    const sw = Math.max(1.2, (item.strokeWidth || 2.2) / EDITOR_SCALE);
+
+                    if (item.type === 'text') {
+                        const fs = Math.max(6, (item.fontSize || 16) / EDITOR_SCALE);
+                        pg.drawText(item.text || '', { x, y: y + h - fs, size: fs, font, color: col, maxWidth: w + 4, lineHeight: fs * 1.2 });
+                    } else if (item.type === 'whiteout') {
+                        pg.drawRectangle({ x, y, width: w, height: h, color: PDFLib.rgb(1, 1, 1) });
+                    } else if (item.type === 'highlight') {
+                        pg.drawRectangle({ x, y, width: w, height: h, color: parseRgb(item.color || '#eab308'), opacity: 0.38 });
+                    } else if (item.type === 'shape') {
+                        if (item.shapeKind === 'circle') {
+                            pg.drawEllipse({ x: x + w / 2, y: y + h / 2, xScale: w / 2, yScale: h / 2, borderColor: col, borderWidth: sw });
+                        } else {
+                            pg.drawRectangle({ x, y, width: w, height: h, borderColor: col, borderWidth: sw });
+                        }
+                    } else if (item.type === 'arrow') {
+                        const cy = y + h / 2;
+                        pg.drawLine({ start: { x, y: cy }, end: { x: x + w, y: cy }, thickness: sw, color: col });
+                        pg.drawLine({ start: { x: x + w, y: cy }, end: { x: x + w - 8, y: cy + 5 }, thickness: sw, color: col });
+                        pg.drawLine({ start: { x: x + w, y: cy }, end: { x: x + w - 8, y: cy - 5 }, thickness: sw, color: col });
+                    } else if (item.type === 'draw' && item.points && item.points.length > 1) {
+                        for (let p = 0; p < item.points.length - 1; p++) {
+                            const p1 = item.points[p];
+                            const p2 = item.points[p + 1];
+                            pg.drawLine({
+                                start: { x: (p1[0] / 100) * pw, y: ph - (p1[1] / 100) * ph },
+                                end: { x: (p2[0] / 100) * pw, y: ph - (p2[1] / 100) * ph },
+                                thickness: sw,
+                                color: col
+                            });
+                        }
+                    } else if (item.type === 'image' && item.image_data) {
+                        const isPng = /^data:image\/png/i.test(item.image_data);
+                        const emb = isPng ? await srcDoc.embedPng(item.image_data) : await srcDoc.embedJpg(item.image_data);
+                        const scale = Math.min(w / emb.width, h / emb.height);
+                        const dw = emb.width * scale;
+                        const dh = emb.height * scale;
+                        pg.drawImage(emb, { x: x + (w - dw) / 2, y: y + (h - dh) / 2, width: dw, height: dh });
+                    }
+                }
+
+                const outDoc = await PDFLib.PDFDocument.create();
+                const outFont = await outDoc.embedFont(PDFLib.StandardFonts.Helvetica);
+
+                for (let pNum = 0; pNum < srcPages.length; pNum++) {
+                    const op = pageOps[String(pNum)] || {};
+                    if (op.deleted) continue;
+
+                    const [copied] = await outDoc.copyPages(srcDoc, [pNum]);
+                    if (op.rotate) {
+                        const cur = copied.getRotation().angle || 0;
+                        copied.setRotation(PDFLib.degrees((cur + op.rotate) % 360));
+                    }
+                    outDoc.addPage(copied);
+
+                    const blanksAfter = addBlanks.filter(b => b === pNum).length;
+                    const sz = copied.getSize();
+                    for (let b = 0; b < blanksAfter; b++) {
+                        outDoc.addPage([sz.width, sz.height]);
+                    }
+                }
+
+                const finalPages = outDoc.getPages();
+                if (!finalPages.length) throw new Error('Mantenha pelo menos 1 página no documento.');
+
+                if (addNumbers) {
+                    finalPages.forEach((pg, idx) => {
+                        const { width: pw } = pg.getSize();
+                        const txt = `Página ${idx + 1} de ${finalPages.length}`;
+                        const tw = outFont.widthOfTextAtSize(txt, 9);
+                        pg.drawText(txt, { x: (pw - tw) / 2, y: 14, size: 9, font: outFont, color: PDFLib.rgb(0.35, 0.4, 0.48) });
+                    });
+                }
+
+                const outBytes = await outDoc.save();
+                finishProcessing('editTool', new Blob([outBytes], { type: 'application/pdf' }), `${currentFile.name.replace(/\.pdf$/i, '')}_editado.pdf`, 'PDF editado offline!');
+                showToast('PDF editado salvo offline no navegador!', 'success');
+            } catch (err) {
+                finishProcessing('editTool', null, null, 'Erro: ' + err.message);
+            }
+        }
+    </script>
+</body>
+
+</html>

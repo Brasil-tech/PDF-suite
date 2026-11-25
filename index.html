@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>PDF Suite Pro - Central de Ferramentas</title>
+    <link rel="stylesheet" href="css/style.css">
+    <style>
+        .tool-card-link {
+            text-decoration: none;
+            color: inherit;
+            display: block;
+        }
+        .tool-card-link .card {
+            cursor: pointer;
+            transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+            height: 100%;
+            padding: 26px;
+        }
+        .tool-card-link .card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 14px 28px rgba(30, 64, 175, 0.14);
+            border-color: var(--primary-light, #3b82f6);
+        }
+        .server-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 7px 16px;
+            border-radius: 999px;
+            font-size: 13px;
+            font-weight: 600;
+            margin-top: 14px;
+            background: #f1f5f9;
+            color: #475569;
+        }
+        .server-pill.online {
+            background: #dcfce7;
+            color: #166534;
+        }
+        .server-pill.offline {
+            background: #fef3c7;
+            color: #92400e;
+        }
+        .tag-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-top: 14px;
+        }
+        .mini-tag {
+            font-size: 11px;
+            font-weight: 600;
+            padding: 3px 9px;
+            border-radius: 999px;
+            background: #eff6ff;
+            color: #1e40af;
+        }
+        .mini-tag.offline-ok {
+            background: #ecfdf5;
+            color: #047857;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <div class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <button class="toggle-btn" onclick="toggleSidebar()" title="Recolher/Expandir Menu">☰</button>
+                <h1>📄 PDF Suite Pro</h1>
+                <p>Ferramentas profissionais 100% locais</p>
+            </div>
+
+            <nav class="sidebar-nav">
+                <!-- Preenchido dinamicamente por js/shared.js -->
+            </nav>
+        </div>
+
+        <div class="content-area">
+            <div class="content-breadcrumb">
+                🏠 Central de Ferramentas — 100% Local e Privado
+            </div>
+
+            <div class="header" style="margin-bottom: 28px; padding-bottom: 16px;">
+                <h1>Bem-vindo ao PDF Suite Pro</h1>
+                <p>Processamento rápido, seguro e 100% no seu computador — nenhum documento é enviado para a internet.</p>
+                <div class="subtitle">Versão Modular 4.1 — Compressor Pro + Compactador ZIP de Pastas & PDFs</div>
+                <div id="serverStatusPill" class="server-pill">⏳ Verificando motor Python local...</div>
+            </div>
+
+            <div class="grid">
+                <a class="tool-card-link" href="tools/compress.html">
+                    <div class="card">
+                        <div class="tool-header" style="border:none; padding:0; background:none; margin-bottom:0;">
+                            <h2 style="font-size: 22px;">🗜️ Comprimir PDF Pro</h2>
+                            <p style="font-size: 14.5px;">Raio-X do arquivo, Tamanho Alvo (MB/KB), modo Sem Perda, DPI efetivo, Scan P&B, Lote (.ZIP) e comparador visual.</p>
+                            <div class="tag-row">
+                                <span class="mini-tag offline-ok">Híbrido Offline</span>
+                                <span class="mini-tag">Tamanho Alvo</span>
+                                <span class="mini-tag">Lote .ZIP</span>
+                            </div>
+                        </div>
+                    </div>
+                </a>
+
+                <a class="tool-card-link" href="tools/zip.html">
+                    <div class="card">
+                        <div class="tool-header" style="border:none; padding:0; background:none; margin-bottom:0;">
+                            <h2 style="font-size: 22px;">📦 ZIP Pastas & PDFs Pro</h2>
+                            <p style="font-size: 14.5px;">Compacte pastas inteiras com Turbo PDF, senha, divisão por MB, além de extrair, re-otimizar ou unir PDFs de um ZIP.</p>
+                            <div class="tag-row">
+                                <span class="mini-tag offline-ok">Híbrido Offline</span>
+                                <span class="mini-tag">Turbo PDF + Senha</span>
+                                <span class="mini-tag">Pastas & Volumes</span>
+                            </div>
+                        </div>
+                    </div>
+                </a>
+
+                <a class="tool-card-link" href="tools/edit.html">
+                    <div class="card">
+                        <div class="tool-header" style="border:none; padding:0; background:none; margin-bottom:0;">
+                            <h2 style="font-size: 22px;">✏️ Editar PDF & Tarja LGPD</h2>
+                            <p style="font-size: 14.5px;">Textos, imagens, formas redimensionáveis, caneta, destaques, numeração e redação definitiva.</p>
+                            <div class="tag-row">
+                                <span class="mini-tag offline-ok">Híbrido Offline</span>
+                                <span class="mini-tag">Redimensionável</span>
+                                <span class="mini-tag">Tarja Definitiva LGPD</span>
+                            </div>
+                        </div>
+                    </div>
+                </a>
+
+                <a class="tool-card-link" href="tools/organize.html">
+                    <div class="card">
+                        <div class="tool-header" style="border:none; padding:0; background:none; margin-bottom:0;">
+                            <h2 style="font-size: 22px;">📑 Organizar Páginas</h2>
+                            <p style="font-size: 14.5px;">Reordene arrastando miniaturas, gire, insira páginas em branco ou remova páginas.</p>
+                            <div class="tag-row">
+                                <span class="mini-tag offline-ok">Híbrido Offline</span>
+                                <span class="mini-tag">Drag & Drop Visual</span>
+                            </div>
+                        </div>
+                    </div>
+                </a>
+
+                <a class="tool-card-link" href="tools/split.html">
+                    <div class="card">
+                        <div class="tool-header" style="border:none; padding:0; background:none; margin-bottom:0;">
+                            <h2 style="font-size: 22px;">✂️ Dividir PDF</h2>
+                            <p style="font-size: 14.5px;">Separe por intervalos personalizados, partes de mesmo peso (MB), a cada N páginas ou em ZIP.</p>
+                            <div class="tag-row">
+                                <span class="mini-tag offline-ok">Híbrido Offline</span>
+                                <span class="mini-tag">Divisão por Tamanho</span>
+                            </div>
+                        </div>
+                    </div>
+                </a>
+
+                <a class="tool-card-link" href="tools/merge.html">
+                    <div class="card">
+                        <div class="tool-header" style="border:none; padding:0; background:none; margin-bottom:0;">
+                            <h2 style="font-size: 22px;">📄 Juntar PDFs</h2>
+                            <p style="font-size: 14.5px;">Mescle múltiplos arquivos arrastando na ordem desejada e gerando sumário automático.</p>
+                            <div class="tag-row">
+                                <span class="mini-tag offline-ok">Híbrido Offline</span>
+                                <span class="mini-tag">Reordenação Drag & Drop</span>
+                            </div>
+                        </div>
+                    </div>
+                </a>
+
+                <a class="tool-card-link" href="tools/sign.html">
+                    <div class="card">
+                        <div class="tool-header" style="border:none; padding:0; background:none; margin-bottom:0;">
+                            <h2 style="font-size: 22px;">✍️ Assinar / Carimbar</h2>
+                            <p style="font-size: 14.5px;">Posicione assinaturas desenhadas, imagens PNG ou carimbos corporativos sobre o preview real.</p>
+                            <div class="tag-row">
+                                <span class="mini-tag offline-ok">Híbrido Offline</span>
+                                <span class="mini-tag">Preview Real</span>
+                                <span class="mini-tag">1 ou Todas as Páginas</span>
+                            </div>
+                        </div>
+                    </div>
+                </a>
+
+                <a class="tool-card-link" href="tools/extract_images.html">
+                    <div class="card">
+                        <div class="tool-header" style="border:none; padding:0; background:none; margin-bottom:0;">
+                            <h2 style="font-size: 22px;">🖼️ Extrair Imagens</h2>
+                            <p style="font-size: 14.5px;">Extraia todas as fotos e figuras originais sem perda, filtrando logotipos repetidos.</p>
+                            <div class="tag-row">
+                                <span class="mini-tag">Sem Duplicatas</span>
+                                <span class="mini-tag">Download .ZIP</span>
+                            </div>
+                        </div>
+                    </div>
+                </a>
+
+                <a class="tool-card-link" href="tools/converters.html">
+                    <div class="card">
+                        <div class="tool-header" style="border:none; padding:0; background:none; margin-bottom:0;">
+                            <h2 style="font-size: 22px;">🔄 Conversores</h2>
+                            <p style="font-size: 14.5px;">PDF para Word, Excel, PowerPoint, Texto e Imagens; mais Imagens, HTML e Office para PDF.</p>
+                            <div class="tag-row">
+                                <span class="mini-tag">Word / Excel / PPT / TXT</span>
+                                <span class="mini-tag offline-ok">JPG & PNG / HTML</span>
+                            </div>
+                        </div>
+                    </div>
+                </a>
+
+                <a class="tool-card-link" href="tools/other.html">
+                    <div class="card">
+                        <div class="tool-header" style="border:none; padding:0; background:none; margin-bottom:0;">
+                            <h2 style="font-size: 22px;">🛡️ Segurança & Marca D'Água</h2>
+                            <p style="font-size: 14.5px;">Criptografia forte AES-256 com senha, remoção de senha e marca d'água diagonal ou mosaico.</p>
+                            <div class="tag-row">
+                                <span class="mini-tag">AES-256 Real</span>
+                                <span class="mini-tag">Marca D'Água</span>
+                            </div>
+                        </div>
+                    </div>
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/shared.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', async () => {
+            const pill = document.getElementById('serverStatusPill');
+            const info = await PdfBridge.checkServer();
+            if (info && info.status === 'online') {
+                pill.className = 'server-pill online';
+                pill.textContent = `🟢 Servidor Local Online (${info.engine} v${info.version})`;
+            } else {
+                pill.className = 'server-pill offline';
+                pill.textContent = '🟡 Servidor Python offline — ferramentas híbridas funcionam no navegador; execute iniciar_suite.bat para recursos completos';
+            }
+        });
+    </script>
+</body>
+
+</html>
