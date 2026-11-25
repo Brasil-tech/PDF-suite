@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Receitas de Automação em Cadeia - PDF Suite Pro</title>
+
+    <link rel="stylesheet" href="../css/style.css">
+
+    <style>
+        .recipes-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 14px;
+            margin-bottom: 22px;
+        }
+        .recipe-card {
+            border: 2px solid var(--border-color);
+            border-radius: 14px;
+            padding: 16px;
+            background: white;
+            cursor: pointer;
+            transition: all 0.2s;
+            user-select: none;
+        }
+        html.dark-theme .recipe-card { background: #0f172a; }
+        .recipe-card:hover,
+        .recipe-card.active {
+            border-color: var(--primary);
+            box-shadow: 0 8px 18px rgba(30, 64, 175, 0.14);
+            transform: translateY(-2px);
+        }
+        .recipe-card h4 { margin: 6px 0 4px; font-size: 14.5px; }
+        .recipe-card p { margin: 0; font-size: 12px; color: var(--text-secondary); line-height: 1.4; }
+
+        .step-block {
+            border: 1.5px solid var(--border-color);
+            border-radius: 12px;
+            padding: 14px 16px;
+            margin-bottom: 12px;
+            background: #f8fafc;
+            transition: border-color 0.2s;
+        }
+        html.dark-theme .step-block { background: #0f172a; }
+        .step-block.enabled {
+            border-color: var(--primary);
+            background: rgba(59, 130, 246, 0.05);
+        }
+        .step-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            cursor: pointer;
+            font-weight: 700;
+            font-size: 14px;
+        }
+        .step-body {
+            margin-top: 12px;
+            padding-top: 12px;
+            border-top: 1px dashed var(--border-color);
+            display: none;
+        }
+        .step-block.enabled .step-body {
+            display: block;
+        }
+        .audit-log-box {
+            background: rgba(15, 23, 42, 0.92);
+            color: #e2e8f0;
+            border-radius: 14px;
+            padding: 20px;
+            margin-top: 20px;
+            display: none;
+        }
+        .audit-step-row {
+            padding: 6px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+            font-size: 13px;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <div class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <button class="toggle-btn" onclick="toggleSidebar()" title="Menu">☰</button>
+                <h1>📄 PDF Suite Pro</h1>
+                <p>Ferramentas profissionais</p>
+            </div>
+            <nav class="sidebar-nav"></nav>
+        </div>
+
+        <div class="content-area">
+            <div class="content-breadcrumb">
+                ⚡ Receitas de Automação em Cadeia — Execute 5 Etapas em 1 Único Clique
+            </div>
+
+            <div style="margin-top: 30px;">
+                <div class="card">
+                    <div class="tool-header">
+                        <h2>⚡ Automação em Cadeia (Receitas de 1 Clique)</h2>
+                        <p>Combine <strong>Mesclar → Auto-Tarja LGPD → Numeração → Marca D'Água → Comprimir v4.0 → Senha AES-256 → ZIP</strong> em uma única execução contínua, sem baixar e subir o arquivo várias vezes.</p>
+                    </div>
+
+                    <!-- Receitas Prontas -->
+                    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+                        <strong style="font-size:14px;">1. Escolha uma Receita Pronta (ou personalize as etapas abaixo):</strong>
+                        <button type="button" onclick="saveCustomRecipe()" style="padding:6px 13px; font-size:12px; border-radius:8px; background:#eff6ff; color:#1e40af; border:1px solid #bfdbfe; box-shadow:none;">💾 Salvar Minha Receita</button>
+                    </div>
+
+                    <div class="recipes-grid" id="recipesGrid">
+                        <div class="recipe-card active" onclick="applyRecipe('email_5mb', this)">
+                            <div style="font-size:24px;">📧</div>
+                            <h4>Kit E-mail / Portal (&lt; 5 MB)</h4>
+                            <p>Mescla (se múltiplos) + Comprime automaticamente para caber abaixo de 5 MB.</p>
+                        </div>
+                        <div class="recipe-card" onclick="applyRecipe('lgpd_seguro', this)">
+                            <div style="font-size:24px;">🛡️</div>
+                            <h4>Envio Confidencial LGPD</h4>
+                            <p>Auto-Tarja CPF/CNPJ/E-mail + Marca D'Água + Comprimir + Senha AES-256.</p>
+                        </div>
+                        <div class="recipe-card" onclick="applyRecipe('dossie', this)">
+                            <div style="font-size:24px;">📑</div>
+                            <h4>Dossiê Auditável</h4>
+                            <p>Mescla com Sumário + Numeração "Pág X de Y" + Compressão Sem Perda.</p>
+                        </div>
+                        <div class="recipe-card" onclick="applyRecipe('pacote_zip', this)">
+                            <div style="font-size:24px;">📦</div>
+                            <h4>Pacote Pronto em ZIP</h4>
+                            <p>Mescla + Comprime (Recomendada) + Empacota tudo em um .ZIP leve.</p>
+                        </div>
+                    </div>
+
+                    <!-- Dropzone de Arquivos -->
+                    <input id="pipeInput" type="file" accept=".pdf" multiple style="display:none;" />
+                    <div class="suite-dropzone" id="pipeDropzone">
+                        <div class="suite-dropzone-icon">⚡</div>
+                        <h3>Arraste 1 ou vários arquivos PDF para executar a receita</h3>
+                        <p>Se enviar mais de 1 PDF, eles serão automaticamente unidos na ordem antes das etapas seguintes</p>
+                        <span class="browse-pill">Selecionar PDF(s)</span>
+                    </div>
+
+                    <div id="pipeFilesBadge" style="display:none; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; padding:12px 16px; background:#eff6ff; border:1px solid #bfdbfe; border-radius:10px; margin-bottom:18px; color:#1e3a8a; font-size:13.5px;"></div>
+
+                    <!-- Construtor Visual de Etapas -->
+                    <div style="font-size:14px; font-weight:700; margin-bottom:10px;">2. Etapas que serão executadas em sequência:</div>
+
+                    <div class="step-block" id="blkLgpd">
+                        <label class="step-head">
+                            <span><input type="checkbox" id="stLgpd" onchange="syncBlocks()" style="width:17px; height:17px; margin-right:8px;" /> 🕵️ Auto-Tarja LGPD (CPF, CNPJ, E-mail e Telefone)</span>
+                            <small style="color:var(--text-secondary);">Destrói dados pessoais</small>
+                        </label>
+                        <div class="step-body">
+                            <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+                                <input type="text" id="stLgpdLabel" placeholder="Texto na tarja (opcional, ex: [LGPD])" />
+                                <input type="text" id="stLgpdCustom" placeholder="Termos extras separados por vírgula" />
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="step-block" id="blkNums">
+                        <label class="step-head">
+                            <span><input type="checkbox" id="stNums" onchange="syncBlocks()" style="width:17px; height:17px; margin-right:8px;" /> 🔢 Adicionar Numeração de Páginas no Rodapé ("Página X de Y")</span>
+                            <small style="color:var(--text-secondary);">Rodapé centralizado</small>
+                        </label>
+                    </div>
+
+                    <div class="step-block" id="blkWm">
+                        <label class="step-head">
+                            <span><input type="checkbox" id="stWm" onchange="syncBlocks()" style="width:17px; height:17px; margin-right:8px;" /> 🏷️ Aplicar Marca D'Água em Todas as Páginas</span>
+                            <small style="color:var(--text-secondary);">Diagonal / Cabeçalho / Rodapé</small>
+                        </label>
+                        <div class="step-body">
+                            <div style="display:grid; grid-template-columns:2fr 1fr 100px; gap:10px;">
+                                <input type="text" id="stWmText" value="CONFIDENCIAL" placeholder="Texto da marca d'água" />
+                                <select id="stWmPos" style="padding:10px; border-radius:8px; border:2px solid var(--border-color);">
+                                    <option value="diagonal" selected>Diagonal 45°</option>
+                                    <option value="header">Cabeçalho</option>
+                                    <option value="footer">Rodapé</option>
+                                </select>
+                                <input type="color" id="stWmColor" value="#1e40af" style="width:100%; height:42px; border-radius:8px;" />
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="step-block enabled" id="blkComp">
+                        <label class="step-head">
+                            <span><input type="checkbox" id="stComp" checked onchange="syncBlocks()" style="width:17px; height:17px; margin-right:8px;" /> 🗜️ Comprimir PDF (Motor Adaptativo v4.0)</span>
+                            <small style="color:var(--text-secondary);">DPI efetivo + QPDF + Meta MB</small>
+                        </label>
+                        <div class="step-body">
+                            <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; align-items:center;">
+                                <select id="stCompLevel" style="padding:10px; border-radius:8px; border:2px solid var(--border-color);">
+                                    <option value="lossless">Sem Perda (Lossless)</option>
+                                    <option value="recommended" selected>Recomendada (150 DPI)</option>
+                                    <option value="extreme">Extrema (96 DPI)</option>
+                                </select>
+                                <input type="number" id="stCompTargetMb" min="0" step="0.5" value="5" placeholder="Meta máx. em MB (0 = ignorar)" style="padding:10px; border-radius:8px; border:2px solid var(--border-color);" />
+                            </div>
+                            <small style="display:block; margin-top:6px; color:var(--text-secondary);">Se preencher a Meta em MB acima de 0 (ex.: 5), o motor faz busca binária para caber exatamente nesse limite.</small>
+                        </div>
+                    </div>
+
+                    <div class="step-block" id="blkProtect">
+                        <label class="step-head">
+                            <span><input type="checkbox" id="stProtect" onchange="syncBlocks()" style="width:17px; height:17px; margin-right:8px;" /> 🔒 Proteger PDF com Senha (Criptografia AES-256)</span>
+                            <small style="color:var(--text-secondary);">Exige senha ao abrir</small>
+                        </label>
+                        <div class="step-body">
+                            <input type="password" id="stProtectPwd" placeholder="Digite a senha para proteger o PDF final" style="width:100%;" />
+                        </div>
+                    </div>
+
+                    <div class="step-block" id="blkZip">
+                        <label class="step-head">
+                            <span><input type="checkbox" id="stZip" onchange="syncBlocks()" style="width:17px; height:17px; margin-right:8px;" /> 📦 Empacotar Resultado Final em Arquivo .ZIP</span>
+                            <small style="color:var(--text-secondary);">Pronto para anexo / envio</small>
+                        </label>
+                        <div class="step-body">
+                            <input type="password" id="stZipPwd" placeholder="Senha opcional no ZIP (deixe vazio para sem senha)" style="width:100%;" />
+                        </div>
+                    </div>
+
+                    <div class="options" style="margin-top:16px;">
+                        <label style="display:block; font-size:13px; font-weight:700; margin-bottom:6px;" for="stOutputName">Nome do Arquivo Final (opcional):</label>
+                        <input type="text" id="stOutputName" placeholder="Ex: dossie_final_2026" style="width:100%;" />
+                    </div>
+
+                    <button type="button" id="runPipeBtn" class="action-btn-full" disabled onclick="executePipeline()">
+                        ⚡ Executar Receita Completa Agora
+                    </button>
+
+                    <div class="progress-wrap" id="pipeProgress" style="display:none;">
+                        <div class="progress"><span id="pipeProgressBar"></span></div>
+                        <div class="status" id="pipeStatus" style="text-align:center;">Executando etapas...</div>
+                    </div>
+
+                    <div class="audit-log-box" id="pipeResultBox">
+                        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
+                            <h3 style="margin:0; color:#34d399; font-size:19px;">✓ Receita Executada com Sucesso!</h3>
+                            <span id="pipeSizeSummary" style="font-size:13px; font-weight:700; color:#93c5fd;"></span>
+                        </div>
+                        <div id="pipeStepsLog" style="margin-bottom:18px;"></div>
+                        <div id="pipeDownloadArea"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="../js/shared.js"></script>
+    <script>
+        let pipeFiles = [];
+
+        document.addEventListener('DOMContentLoaded', () => {
+            bindDropzone(document.getElementById('pipeDropzone'), document.getElementById('pipeInput'), addPipeFiles);
+            loadSavedRecipesUI();
+            syncBlocks();
+            PdfBridge.consumeIncomingFile(file => addPipeFiles([file]));
+        });
+
+        function syncBlocks() {
+            const map = [
+                ['stLgpd', 'blkLgpd'],
+                ['stNums', 'blkNums'],
+                ['stWm', 'blkWm'],
+                ['stComp', 'blkComp'],
+                ['stProtect', 'blkProtect'],
+                ['stZip', 'blkZip']
+            ];
+            map.forEach(([chkId, blkId]) => {
+                document.getElementById(blkId).classList.toggle('enabled', document.getElementById(chkId).checked);
+            });
+        }
+
+        function applyRecipe(key, cardEl) {
+            document.querySelectorAll('.recipe-card').forEach(c => c.classList.remove('active'));
+            if (cardEl) cardEl.classList.add('active');
+
+            const presets = {
+                email_5mb: { lgpd: false, nums: false, wm: false, comp: true, compLvl: 'recommended', targetMb: 5, prot: false, zip: false },
+                lgpd_seguro: { lgpd: true, nums: false, wm: true, comp: true, compLvl: 'recommended', targetMb: 0, prot: true, zip: false },
+                dossie: { lgpd: false, nums: true, wm: false, comp: true, compLvl: 'lossless', targetMb: 0, prot: false, zip: false },
+                pacote_zip: { lgpd: false, nums: false, wm: false, comp: true, compLvl: 'recommended', targetMb: 0, prot: false, zip: true }
+            };
+            const p = presets[key];
+            if (!p) return;
+
+            document.getElementById('stLgpd').checked = p.lgpd;
+            document.getElementById('stNums').checked = p.nums;
+            document.getElementById('stWm').checked = p.wm;
+            document.getElementById('stComp').checked = p.comp;
+            document.getElementById('stCompLevel').value = p.compLvl;
+            document.getElementById('stCompTargetMb').value = p.targetMb;
+            document.getElementById('stProtect').checked = p.prot;
+            document.getElementById('stZip').checked = p.zip;
+            syncBlocks();
+        }
+
+        function readPipelineConfig() {
+            const targetMb = parseFloat(document.getElementById('stCompTargetMb').value) || 0;
+            const customRaw = document.getElementById('stLgpdCustom').value || '';
+            return {
+                lgpd_enabled: document.getElementById('stLgpd').checked,
+                lgpd_categories: ['cpf', 'cnpj', 'email', 'phone', 'cep', 'card', 'pix_uuid'],
+                lgpd_label: document.getElementById('stLgpdLabel').value.trim(),
+                lgpd_custom_terms: customRaw.split(/[,;\n]+/).map(s => s.trim()).filter(Boolean),
+                page_numbers_enabled: document.getElementById('stNums').checked,
+                watermark_enabled: document.getElementById('stWm').checked,
+                watermark_text: document.getElementById('stWmText').value.trim() || 'CONFIDENCIAL',
+                watermark_position: document.getElementById('stWmPos').value,
+                watermark_color: document.getElementById('stWmColor').value,
+                watermark_opacity: 0.22,
+                compress_enabled: document.getElementById('stComp').checked,
+                compress_level: document.getElementById('stCompLevel').value,
+                compress_target_kb: targetMb > 0 ? Math.round(targetMb * 1024) : 0,
+                protect_enabled: document.getElementById('stProtect').checked,
+                protect_password: document.getElementById('stProtectPwd').value.trim(),
+                wrap_zip_enabled: document.getElementById('stZip').checked,
+                zip_password: document.getElementById('stZipPwd').value.trim(),
+                output_name: document.getElementById('stOutputName').value.trim()
+            };
+        }
+
+        function saveCustomRecipe() {
+            const name = prompt('Dê um nome curto para salvar esta receita (ex: Envio SAP):');
+            if (!name || !name.trim()) return;
+            const cfg = readPipelineConfig();
+            delete cfg.protect_password;
+            delete cfg.zip_password;
+            try {
+                const list = JSON.parse(localStorage.getItem('pdfSuiteCustomRecipes') || '[]');
+                list.push({ name: name.trim(), config: cfg });
+                localStorage.setItem('pdfSuiteCustomRecipes', JSON.stringify(list.slice(-6)));
+                loadSavedRecipesUI();
+                showToast(`Receita "${name.trim()}" salva nos seus favoritos!`, 'success');
+            } catch { /* ignore */ }
+        }
+
+        function loadSavedRecipesUI() {
+            const grid = document.getElementById('recipesGrid');
+            grid.querySelectorAll('.custom-saved-recipe').forEach(el => el.remove());
+            try {
+                const list = JSON.parse(localStorage.getItem('pdfSuiteCustomRecipes') || '[]');
+                list.forEach(item => {
+                    const card = document.createElement('div');
+                    card.className = 'recipe-card custom-saved-recipe';
+                    card.innerHTML = `<div style="font-size:22px;">⭐</div><h4>${escapeHtml(item.name)}</h4><p>Receita personalizada salva por você.</p>`;
+                    card.onclick = () => {
+                        const c = item.config;
+                        document.getElementById('stLgpd').checked = !!c.lgpd_enabled;
+                        document.getElementById('stNums').checked = !!c.page_numbers_enabled;
+                        document.getElementById('stWm').checked = !!c.watermark_enabled;
+                        if (c.watermark_text) document.getElementById('stWmText').value = c.watermark_text;
+                        document.getElementById('stComp').checked = !!c.compress_enabled;
+                        if (c.compress_level) document.getElementById('stCompLevel').value = c.compress_level;
+                        document.getElementById('stCompTargetMb').value = c.compress_target_kb ? (c.compress_target_kb / 1024) : 0;
+                        document.getElementById('stProtect').checked = !!c.protect_enabled;
+                        document.getElementById('stZip').checked = !!c.wrap_zip_enabled;
+                        syncBlocks();
+                        document.querySelectorAll('.recipe-card').forEach(x => x.classList.remove('active'));
+                        card.classList.add('active');
+                        showToast(`Receita "${item.name}" carregada!`, 'info', 2200);
+                    };
+                    grid.appendChild(card);
+                });
+            } catch { /* ignore */ }
+        }
+
+        function addPipeFiles(files) {
+            const valid = files.filter(f => f && f.name.toLowerCase().endsWith('.pdf'));
+            if (!valid.length) return showToast('Selecione arquivos no formato .PDF.', 'warning');
+            pipeFiles.push(...valid);
+            document.getElementById('pipeInput').value = '';
+            renderPipeFilesBadge();
+        }
+
+        function renderPipeFilesBadge() {
+            const dz = document.getElementById('pipeDropzone');
+            const badge = document.getElementById('pipeFilesBadge');
+            const btn = document.getElementById('runPipeBtn');
+
+            if (!pipeFiles.length) {
+                dz.style.display = 'block';
+                badge.style.display = 'none';
+                btn.disabled = true;
+                return;
+            }
+            dz.style.display = 'none';
+            badge.style.display = 'flex';
+            btn.disabled = false;
+            const totalSize = pipeFiles.reduce((a, f) => a + f.size, 0);
+            const label = pipeFiles.length === 1
+                ? `📄 <strong>${escapeHtml(pipeFiles[0].name)}</strong> (${formatFileSize(totalSize)})`
+                : `📚 <strong>${pipeFiles.length} PDFs selecionados</strong> (serão unidos na ordem • ${formatFileSize(totalSize)})`;
+
+            badge.innerHTML = `
+                <span>${label}</span>
+                <div style="display:flex; gap:8px;">
+                    <button type="button" onclick="document.getElementById('pipeInput').click()" style="background:white;box-shadow:none;color:#1e40af;border:1px solid #bfdbfe;padding:4px 10px;font-size:12.5px;">➕ Mais PDFs</button>
+                    <button type="button" onclick="clearPipeFiles()" style="background:transparent;box-shadow:none;color:#dc2626;padding:4px 10px;font-size:12.5px;">Limpar</button>
+                </div>
+            `;
+        }
+
+        function clearPipeFiles() {
+            pipeFiles = [];
+            document.getElementById('pipeResultBox').style.display = 'none';
+            renderPipeFilesBadge();
+        }
+
+        async function executePipeline() {
+            if (!pipeFiles.length) return;
+            const info = await PdfBridge.checkServer();
+            if (!info || info.status !== 'online' || !info.routes_v5) {
+                return showToast('Execute iniciar_suite.bat para ativar o motor v5.0 e rodar Receitas em Cadeia.', 'warning', 6000);
+            }
+
+            const cfg = readPipelineConfig();
+            if (cfg.protect_enabled && !cfg.protect_password) {
+                return showToast('Informe uma senha na etapa de Proteção AES-256 ou desmarque essa etapa.', 'warning');
+            }
+
+            const btn = document.getElementById('runPipeBtn');
+            const progWrap = document.getElementById('pipeProgress');
+            const progBar = document.getElementById('pipeProgressBar');
+            const progTxt = document.getElementById('pipeStatus');
+            const resBox = document.getElementById('pipeResultBox');
+
+            btn.disabled = true;
+            progWrap.style.display = 'block';
+            resBox.style.display = 'none';
+            progBar.style.width = '6%';
+            progTxt.textContent = 'Iniciando receita encadeada...';
+
+            try {
+                const fd = new FormData();
+                pipeFiles.forEach(f => fd.append('files[]', f));
+                fd.append('config', JSON.stringify(cfg));
+
+                const { taskId, data, downloadUrl } = await PdfBridge.runTask('/pipeline/run', fd, {
+                    onProgress: (p, msg) => {
+                        progBar.style.width = `${p}%`;
+                        progTxt.textContent = msg;
+                    }
+                });
+
+                const st = data.stats || {};
+                document.getElementById('pipeSizeSummary').textContent = `${formatFileSize(st.orig_size || 0)} → ${formatFileSize(st.final_size || 0)} (-${st.saved_percent || 0}%)`;
+
+                const logEl = document.getElementById('pipeStepsLog');
+                logEl.textContent = '';
+                (st.steps_log || []).forEach(line => {
+                    const row = document.createElement('div');
+                    row.className = 'audit-step-row';
+                    row.textContent = '✅ ' + line;
+                    logEl.appendChild(row);
+                });
+
+                const dl = document.getElementById('pipeDownloadArea');
+                dl.textContent = '';
+                const a = document.createElement('a');
+                a.href = downloadUrl;
+                a.download = data.filename || 'resultado.pdf';
+                a.className = 'download-btn-banner';
+                a.textContent = `📥 Baixar ${data.filename || 'Arquivo Processado'}`;
+                dl.appendChild(a);
+                PdfBridge.renderHandoffBar(dl, taskId, data.filename || '', 'pipeline.html');
+
+                resBox.style.display = 'block';
+                progWrap.style.display = 'none';
+                showToast('Receita completa finalizada com sucesso!', 'success');
+            } catch (e) {
+                progWrap.style.display = 'none';
+                showToast('Erro na receita: ' + e.message, 'error');
+            } finally {
+                btn.disabled = false;
+            }
+        }
+    </script>
+</body>
+
+</html>

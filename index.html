@@ -23,6 +23,18 @@
             box-shadow: 0 14px 28px rgba(30, 64, 175, 0.14);
             border-color: var(--primary-light, #3b82f6);
         }
+        .tool-card-link.featured-v5 .card {
+            border-color: rgba(59, 130, 246, 0.35);
+            background: linear-gradient(180deg, rgba(239, 246, 255, 0.45) 0%, #ffffff 36%);
+        }
+        .header-status-row {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            margin-top: 14px;
+        }
         .server-pill {
             display: inline-flex;
             align-items: center;
@@ -31,7 +43,6 @@
             border-radius: 999px;
             font-size: 13px;
             font-weight: 600;
-            margin-top: 14px;
             background: #f1f5f9;
             color: #475569;
         }
@@ -42,6 +53,37 @@
         .server-pill.offline {
             background: #fef3c7;
             color: #92400e;
+        }
+        .server-pill.outdated {
+            background: #ffedd5;
+            color: #9a3412;
+        }
+        .quick-shortcut-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 7px 14px;
+            border-radius: 999px;
+            border: 1px solid #cbd5e1;
+            background: #ffffff;
+            color: #334155;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+        .quick-shortcut-btn:hover {
+            border-color: #3b82f6;
+            color: #1d4ed8;
+            background: #eff6ff;
+        }
+        .quick-shortcut-btn kbd {
+            background: #f1f5f9;
+            border: 1px solid #cbd5e1;
+            border-radius: 5px;
+            padding: 1px 6px;
+            font-size: 11px;
+            font-family: inherit;
         }
         .tag-row {
             display: flex;
@@ -60,6 +102,200 @@
         .mini-tag.offline-ok {
             background: #ecfdf5;
             color: #047857;
+        }
+        .mini-tag.new-v5 {
+            background: #ede9fe;
+            color: #6d28d9;
+        }
+        /* Histórico Recente da Sessão */
+        .history-card {
+            display: none;
+            margin-bottom: 26px;
+            padding: 20px 24px;
+            border-radius: 16px;
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04);
+        }
+        .history-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-bottom: 14px;
+        }
+        .history-header h3 {
+            margin: 0;
+            font-size: 16px;
+            color: #0f172a;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .history-header small {
+            font-weight: 400;
+            color: #64748b;
+            font-size: 12.5px;
+        }
+        .history-clear-btn {
+            background: transparent;
+            border: 1px solid #cbd5e1;
+            color: #64748b;
+            border-radius: 8px;
+            padding: 5px 12px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .history-clear-btn:hover {
+            border-color: #ef4444;
+            color: #dc2626;
+        }
+        .history-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .history-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+            padding: 12px 14px;
+            border-radius: 12px;
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+        }
+        .history-meta {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            min-width: 200px;
+        }
+        .history-filename {
+            font-weight: 700;
+            font-size: 13.5px;
+            color: #0f172a;
+        }
+        .history-detail {
+            font-size: 12px;
+            color: #64748b;
+        }
+        .history-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            align-items: center;
+        }
+        .history-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            text-decoration: none;
+            padding: 5px 10px;
+            border-radius: 8px;
+            font-size: 12px;
+            font-weight: 600;
+            border: 1px solid #cbd5e1;
+            background: #ffffff;
+            color: #1e293b;
+            transition: all 0.15s ease;
+        }
+        .history-btn:hover {
+            border-color: #3b82f6;
+            color: #1d4ed8;
+            background: #eff6ff;
+        }
+        .history-btn.primary {
+            background: #1d4ed8;
+            border-color: #1d4ed8;
+            color: #ffffff;
+        }
+        .history-btn.primary:hover {
+            background: #1e40af;
+            color: #ffffff;
+        }
+
+        /* Dark Mode overrides específicos da Central */
+        html.dark-theme .tool-card-link.featured-v5 .card {
+            background: linear-gradient(180deg, rgba(37, 99, 235, 0.16) 0%, #1e293b 42%);
+            border-color: rgba(96, 165, 250, 0.35);
+        }
+        html.dark-theme .server-pill {
+            background: #334155;
+            color: #e2e8f0;
+        }
+        html.dark-theme .server-pill.online {
+            background: rgba(22, 163, 74, 0.22);
+            color: #86efac;
+        }
+        html.dark-theme .server-pill.offline {
+            background: rgba(217, 119, 6, 0.22);
+            color: #fcd34d;
+        }
+        html.dark-theme .server-pill.outdated {
+            background: rgba(234, 88, 12, 0.24);
+            color: #fdba74;
+        }
+        html.dark-theme .quick-shortcut-btn {
+            background: #1e293b;
+            border-color: #475569;
+            color: #e2e8f0;
+        }
+        html.dark-theme .quick-shortcut-btn:hover {
+            background: #334155;
+            border-color: #60a5fa;
+            color: #93c5fd;
+        }
+        html.dark-theme .quick-shortcut-btn kbd {
+            background: #0f172a;
+            border-color: #475569;
+            color: #cbd5e1;
+        }
+        html.dark-theme .mini-tag {
+            background: rgba(59, 130, 246, 0.2);
+            color: #93c5fd;
+        }
+        html.dark-theme .mini-tag.offline-ok {
+            background: rgba(16, 185, 129, 0.2);
+            color: #6ee7b7;
+        }
+        html.dark-theme .mini-tag.new-v5 {
+            background: rgba(139, 92, 246, 0.25);
+            color: #c4b5fd;
+        }
+        html.dark-theme .history-card {
+            background: #1e293b;
+            border-color: #334155;
+        }
+        html.dark-theme .history-header h3,
+        html.dark-theme .history-filename {
+            color: #f1f5f9;
+        }
+        html.dark-theme .history-header small,
+        html.dark-theme .history-detail {
+            color: #94a3b8;
+        }
+        html.dark-theme .history-row {
+            background: #0f172a;
+            border-color: #334155;
+        }
+        html.dark-theme .history-btn {
+            background: #1e293b;
+            border-color: #475569;
+            color: #e2e8f0;
+        }
+        html.dark-theme .history-btn:hover {
+            border-color: #60a5fa;
+            color: #93c5fd;
+            background: #334155;
+        }
+        html.dark-theme .history-btn.primary {
+            background: #2563eb;
+            border-color: #2563eb;
+            color: #ffffff;
         }
     </style>
 </head>
@@ -80,17 +316,76 @@
 
         <div class="content-area">
             <div class="content-breadcrumb">
-                🏠 Central de Ferramentas — 100% Local e Privado
+                🏠 Central de Ferramentas — 100% Local, Privado e Corporativo
             </div>
 
-            <div class="header" style="margin-bottom: 28px; padding-bottom: 16px;">
+            <div class="header" style="margin-bottom: 24px; padding-bottom: 16px;">
                 <h1>Bem-vindo ao PDF Suite Pro</h1>
                 <p>Processamento rápido, seguro e 100% no seu computador — nenhum documento é enviado para a internet.</p>
-                <div class="subtitle">Versão Modular 4.1 — Compressor Pro + Compactador ZIP de Pastas & PDFs</div>
-                <div id="serverStatusPill" class="server-pill">⏳ Verificando motor Python local...</div>
+                <div class="subtitle">Versão Modular 5.0 — Automação em Cadeia • Auto-Tarja LGPD • Comparador Visual • App Desktop</div>
+                <div class="header-status-row">
+                    <div id="serverStatusPill" class="server-pill">⏳ Verificando motor Python local...</div>
+                    <button type="button" class="quick-shortcut-btn" onclick="openCommandPalette()">
+                        🔍 Busca Rápida <kbd>Ctrl+K</kbd>
+                    </button>
+                    <button type="button" id="homeThemeBtn" class="quick-shortcut-btn" onclick="toggleHomeTheme()">
+                        🌙 Tema Escuro
+                    </button>
+                </div>
             </div>
 
+            <!-- Painel Dinâmico de Histórico da Sessão -->
+            <section id="sessionHistoryCard" class="history-card" aria-label="Arquivos recentes desta sessão">
+                <div class="history-header">
+                    <h3>🕒 Arquivos Recentes desta Sessão <small>(continue direto em outra ferramenta sem baixar e reenviar)</small></h3>
+                    <button type="button" class="history-clear-btn" onclick="clearSessionHistory()">🗑️ Limpar histórico</button>
+                </div>
+                <div id="sessionHistoryList" class="history-list"></div>
+            </section>
+
             <div class="grid">
+                <a class="tool-card-link featured-v5" href="tools/pipeline.html">
+                    <div class="card">
+                        <div class="tool-header" style="border:none; padding:0; background:none; margin-bottom:0;">
+                            <h2 style="font-size: 22px;">⚡ Receitas de Automação</h2>
+                            <p style="font-size: 14.5px;">Encadeie várias ações em 1 clique: Unir → LGPD → Numerar → Marca D'Água → Comprimir → Senha → ZIP. Salve seus fluxos.</p>
+                            <div class="tag-row">
+                                <span class="mini-tag new-v5">NOVO v5.0</span>
+                                <span class="mini-tag">Presets Prontos</span>
+                                <span class="mini-tag">Fluxos Salvos</span>
+                            </div>
+                        </div>
+                    </div>
+                </a>
+
+                <a class="tool-card-link featured-v5" href="tools/lgpd.html">
+                    <div class="card">
+                        <div class="tool-header" style="border:none; padding:0; background:none; margin-bottom:0;">
+                            <h2 style="font-size: 22px;">🕵️ Auto-Tarja LGPD</h2>
+                            <p style="font-size: 14.5px;">Detecta e oculta automaticamente CPFs, CNPJs, e-mails, telefones, cartões, PIX e termos customizados com certificado .TXT.</p>
+                            <div class="tag-row">
+                                <span class="mini-tag new-v5">NOVO v5.0</span>
+                                <span class="mini-tag">Validação CPF/CNPJ</span>
+                                <span class="mini-tag">Tarja Irreversível</span>
+                            </div>
+                        </div>
+                    </div>
+                </a>
+
+                <a class="tool-card-link featured-v5" href="tools/compare.html">
+                    <div class="card">
+                        <div class="tool-header" style="border:none; padding:0; background:none; margin-bottom:0;">
+                            <h2 style="font-size: 22px;">🔍 Comparar 2 PDFs</h2>
+                            <p style="font-size: 14.5px;">Compare versões de contratos ou relatórios com destaque visual pixel-a-pixel, diff textual linha a linha e relatório PDF.</p>
+                            <div class="tag-row">
+                                <span class="mini-tag new-v5">NOVO v5.0</span>
+                                <span class="mini-tag">Diff Visual + Texto</span>
+                                <span class="mini-tag">Relatório PDF</span>
+                            </div>
+                        </div>
+                    </div>
+                </a>
+
                 <a class="tool-card-link" href="tools/compress.html">
                     <div class="card">
                         <div class="tool-header" style="border:none; padding:0; background:none; margin-bottom:0;">
@@ -122,12 +417,12 @@
                 <a class="tool-card-link" href="tools/edit.html">
                     <div class="card">
                         <div class="tool-header" style="border:none; padding:0; background:none; margin-bottom:0;">
-                            <h2 style="font-size: 22px;">✏️ Editar PDF & Tarja LGPD</h2>
-                            <p style="font-size: 14.5px;">Textos, imagens, formas redimensionáveis, caneta, destaques, numeração e redação definitiva.</p>
+                            <h2 style="font-size: 22px;">✏️ Editar PDF & Tarja Manual</h2>
+                            <p style="font-size: 14.5px;">Textos, imagens, formas redimensionáveis, caneta, destaques, numeração e redação definitiva desenhada à mão.</p>
                             <div class="tag-row">
                                 <span class="mini-tag offline-ok">Híbrido Offline</span>
                                 <span class="mini-tag">Redimensionável</span>
-                                <span class="mini-tag">Tarja Definitiva LGPD</span>
+                                <span class="mini-tag">Tarja Definitiva</span>
                             </div>
                         </div>
                     </div>
@@ -215,11 +510,12 @@
                 <a class="tool-card-link" href="tools/other.html">
                     <div class="card">
                         <div class="tool-header" style="border:none; padding:0; background:none; margin-bottom:0;">
-                            <h2 style="font-size: 22px;">🛡️ Segurança & Marca D'Água</h2>
-                            <p style="font-size: 14.5px;">Criptografia forte AES-256 com senha, remoção de senha e marca d'água diagonal ou mosaico.</p>
+                            <h2 style="font-size: 22px;">🛡️ Segurança, Marca D'Água & Metadados</h2>
+                            <p style="font-size: 14.5px;">Criptografia AES-256 com senha, desbloqueio, marca d'água diagonal/mosaico e inspetor/limpador de metadados ocultos.</p>
                             <div class="tag-row">
                                 <span class="mini-tag">AES-256 Real</span>
                                 <span class="mini-tag">Marca D'Água</span>
+                                <span class="mini-tag new-v5">Editor Metadados</span>
                             </div>
                         </div>
                     </div>
@@ -230,15 +526,109 @@
 
     <script src="js/shared.js"></script>
     <script>
+        function syncHomeThemeButton() {
+            const btn = document.getElementById('homeThemeBtn');
+            if (!btn) return;
+            const dark = isDarkMode();
+            btn.textContent = dark ? '☀️ Tema Claro' : '🌙 Tema Escuro';
+        }
+
+        function toggleHomeTheme() {
+            toggleDarkMode();
+            syncHomeThemeButton();
+        }
+
+        function formatRelativeTime(ts) {
+            const diffSec = Math.max(0, Math.round((Date.now() - (ts || Date.now())) / 1000));
+            if (diffSec < 45) return 'agora mesmo';
+            const mins = Math.round(diffSec / 60);
+            if (mins < 60) return `há ${mins} min`;
+            return `há ${Math.round(mins / 60)}h`;
+        }
+
+        function renderSessionHistory() {
+            const card = document.getElementById('sessionHistoryCard');
+            const list = document.getElementById('sessionHistoryList');
+            const items = PdfBridge.getHistory();
+
+            if (!items.length) {
+                card.style.display = 'none';
+                list.textContent = '';
+                return;
+            }
+
+            card.style.display = 'block';
+            list.textContent = '';
+
+            items.slice(0, 6).forEach(item => {
+                const row = document.createElement('div');
+                row.className = 'history-row';
+
+                const isPdf = (item.filename || '').toLowerCase().endsWith('.pdf');
+                const q = `?from_task=${encodeURIComponent(item.taskId)}&fname=${encodeURIComponent(item.filename || 'documento.pdf')}`;
+
+                const meta = document.createElement('div');
+                meta.className = 'history-meta';
+                meta.innerHTML = `
+                    <div class="history-filename">${isPdf ? '📄' : '📦'} ${escapeHtml(item.filename || 'resultado')}</div>
+                    <div class="history-detail">${escapeHtml(item.detail || 'Processado')} • ${escapeHtml(formatRelativeTime(item.createdAt))}</div>
+                `;
+
+                const actions = document.createElement('div');
+                actions.className = 'history-actions';
+
+                const dl = document.createElement('a');
+                dl.className = 'history-btn primary';
+                dl.href = item.downloadUrl || PdfBridge.downloadUrl(item.taskId);
+                dl.textContent = '📥 Baixar';
+                actions.appendChild(dl);
+
+                if (isPdf) {
+                    const quickLinks = [
+                        { href: 'tools/compress.html' + q, label: '🗜️ Comprimir' },
+                        { href: 'tools/lgpd.html' + q, label: '🕵️ LGPD' },
+                        { href: 'tools/sign.html' + q, label: '✍️ Assinar' },
+                        { href: 'tools/other.html' + q, label: '🔒 Proteger' },
+                        { href: 'tools/zip.html' + q, label: '📦 ZIP' }
+                    ];
+                    quickLinks.forEach(ql => {
+                        const a = document.createElement('a');
+                        a.className = 'history-btn';
+                        a.href = ql.href;
+                        a.textContent = ql.label;
+                        actions.appendChild(a);
+                    });
+                }
+
+                row.appendChild(meta);
+                row.appendChild(actions);
+                list.appendChild(row);
+            });
+        }
+
+        function clearSessionHistory() {
+            PdfBridge.clearHistory();
+            renderSessionHistory();
+            showToast('Histórico local da sessão limpo.', 'info');
+        }
+
         document.addEventListener('DOMContentLoaded', async () => {
+            syncHomeThemeButton();
+            renderSessionHistory();
+
             const pill = document.getElementById('serverStatusPill');
             const info = await PdfBridge.checkServer();
             if (info && info.status === 'online') {
-                pill.className = 'server-pill online';
-                pill.textContent = `🟢 Servidor Local Online (${info.engine} v${info.version})`;
+                if (info.routes_v5) {
+                    pill.className = 'server-pill online';
+                    pill.textContent = `🟢 Servidor Local Online (${info.engine} v${info.version})`;
+                } else {
+                    pill.className = 'server-pill outdated';
+                    pill.textContent = `🟠 Servidor v${info.version || 'antiga'} ativo — execute iniciar_suite.bat para atualizar para v5.0`;
+                }
             } else {
                 pill.className = 'server-pill offline';
-                pill.textContent = '🟡 Servidor Python offline — ferramentas híbridas funcionam no navegador; execute iniciar_suite.bat para recursos completos';
+                pill.textContent = '🟡 Servidor Python offline — execute iniciar_suite.bat para recursos completos';
             }
         });
     </script>

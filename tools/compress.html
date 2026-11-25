@@ -595,6 +595,7 @@
                 document.getElementById('pdfInput'),
                 files => addFiles(files)
             );
+            PdfBridge.consumeIncomingFile(file => addFiles([file]));
         });
 
         function clearManagedUrls() {
@@ -890,7 +891,7 @@
                 fd.append('file', file);
                 appendOptionsToFormData(fd, opts);
 
-                const { data, downloadUrl } = await PdfBridge.runTask('/compress', fd, {
+                const { taskId, data, downloadUrl } = await PdfBridge.runTask('/compress', fd, {
                     onProgress: (p, msg) => {
                         bar.style.width = `${p || 10}%`;
                         txt.textContent = msg || 'Otimizando PDF...';
@@ -915,7 +916,8 @@
                     extraVal: extraParts.join(' • ') || 'Otimização estrutural QPDF',
                     downloadUrl,
                     downloadName: data.filename || `${file.name.replace(/\.pdf$/i, '')}_comprimido.pdf`,
-                    origFile: file
+                    origFile: file,
+                    taskId
                 });
 
                 btn.disabled = false;
@@ -1296,7 +1298,7 @@
         // =====================================================================
         // RENDERIZAÇÃO DE RESULTADOS + COMPARADOR VISUAL ANTES x DEPOIS
         // =====================================================================
-        function showSingleResults({ origSize, finalSize, savedBytes, savedPercent, engine, headline, extraLabel, extraVal, downloadUrl, downloadName, origFile, compressedBytes }) {
+        function showSingleResults({ origSize, finalSize, savedBytes, savedPercent, engine, headline, extraLabel, extraVal, downloadUrl, downloadName, origFile, compressedBytes, taskId = null }) {
             const safeSaved = savedBytes !== undefined ? savedBytes : Math.max(0, origSize - finalSize);
             const safePct = savedPercent !== undefined ? savedPercent : (origSize > 0 ? ((safeSaved / origSize) * 100).toFixed(1) : 0);
 
@@ -1316,7 +1318,14 @@
             dlBtn.download = downloadName;
             dlBtn.textContent = `📥 Baixar ${downloadName}`;
 
-            document.getElementById('resultsDashboard').style.display = 'block';
+            const dash = document.getElementById('resultsDashboard');
+            dash.style.display = 'block';
+            if (taskId) {
+                PdfBridge.renderHandoffBar(dash, taskId, downloadName, 'compress.html');
+            } else {
+                const oldH = dash.querySelector('.handoff-bar');
+                if (oldH) oldH.remove();
+            }
             renderVisualComparison(origFile, downloadUrl, compressedBytes, origSize, finalSize);
         }
 

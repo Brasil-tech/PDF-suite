@@ -181,6 +181,7 @@
 
             mergeBtn.addEventListener('click', executeMerge);
             setupListReorderDrag(listEl);
+            PdfBridge.consumeIncomingFile(file => addFilesToMerge([file]));
         });
 
         async function addFilesToMerge(files) {
@@ -353,7 +354,7 @@
                     const fd = new FormData();
                     mergeEntries.forEach(entry => fd.append('files[]', entry.file));
 
-                    const { data, downloadUrl } = await PdfBridge.runTask('/merge', fd, {
+                    const { taskId, data, downloadUrl } = await PdfBridge.runTask('/merge', fd, {
                         onProgress: (p, msg) => updateProgress('merge', p, msg)
                     });
 
@@ -368,6 +369,7 @@
                     a.className = 'download-btn-banner';
                     a.textContent = `📥 Baixar ${data.filename || 'PDF Mesclado'}`;
                     dl.appendChild(a);
+                    PdfBridge.renderHandoffBar(dl, taskId, data.filename || 'pdf_mesclado.pdf', 'merge.html');
 
                     showToast('PDFs mesclados com sumário automático!', 'success');
                     return;

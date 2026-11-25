@@ -201,6 +201,7 @@
                 files => loadPdfPages(files[0])
             );
             enableDragAndDropGrid();
+            PdfBridge.consumeIncomingFile(file => loadPdfPages(file));
         });
 
         async function loadPdfPages(file) {
@@ -478,7 +479,7 @@
                     fd.append('file', currentFile);
                     fd.append('instructions', JSON.stringify(instructions));
 
-                    const { data, downloadUrl } = await PdfBridge.runTask('/organize', fd, {
+                    const { taskId, data, downloadUrl } = await PdfBridge.runTask('/organize', fd, {
                         onProgress: (p, msg) => updateProgress('organize', p, msg)
                     });
 
@@ -493,6 +494,7 @@
                     a.className = 'download-btn-banner';
                     a.textContent = `📥 Baixar ${data.filename || 'PDF Organizado'}`;
                     dlArea.appendChild(a);
+                    PdfBridge.renderHandoffBar(dlArea, taskId, data.filename || `organizado_${currentFile.name}`, 'organize.html');
 
                     showToast('PDF organizado com sucesso!', 'success');
                     return;

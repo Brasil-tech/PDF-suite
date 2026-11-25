@@ -421,6 +421,7 @@
                 files => loadPdfForEditor(files[0])
             );
             initPenCanvas();
+            PdfBridge.consumeIncomingFile(file => loadPdfForEditor(file));
         });
 
         window.addEventListener('keydown', (e) => {
@@ -1072,7 +1073,7 @@
                     formData.append('file', currentFile);
                     formData.append('edits', JSON.stringify(editsPayload));
 
-                    const { data, downloadUrl } = await PdfBridge.runTask('/edit-pdf', formData, {
+                    const { taskId, data, downloadUrl } = await PdfBridge.runTask('/edit-pdf', formData, {
                         onProgress: (p, msg) => updateProgress('editTool', p, msg)
                     });
 
@@ -1087,6 +1088,7 @@
                     a.className = 'download-btn-banner';
                     a.textContent = `📥 Baixar ${data.filename || 'PDF Editado'}`;
                     dlArea.appendChild(a);
+                    PdfBridge.renderHandoffBar(dlArea, taskId, data.filename || `editado_${currentFile.name}`, 'edit.html');
 
                     showToast('PDF editado salvo com sucesso!', 'success');
                     return;

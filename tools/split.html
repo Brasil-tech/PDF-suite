@@ -219,6 +219,7 @@
                 document.getElementById('splitInput'),
                 files => loadSplitFile(files[0])
             );
+            PdfBridge.consumeIncomingFile(file => loadSplitFile(file));
         });
 
         function revokeLocalUrls() {

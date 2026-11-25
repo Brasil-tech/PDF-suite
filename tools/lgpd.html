@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Auto-Tarja LGPD Inteligente - PDF Suite Pro</title>
+
+    <link rel="stylesheet" href="../css/style.css">
+
+    <style>
+        .cat-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 16px;
+        }
+        .cat-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            padding: 8px 14px;
+            border-radius: 999px;
+            background: white;
+            border: 1.5px solid var(--border-color);
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            user-select: none;
+        }
+        html.dark-theme .cat-pill {
+            background: #1e293b;
+            color: #e2e8f0;
+        }
+        .findings-table-wrap {
+            max-height: 360px;
+            overflow-y: auto;
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            margin: 14px 0 20px;
+        }
+        .findings-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+        .findings-table th,
+        .findings-table td {
+            padding: 10px 12px;
+            text-align: left;
+            border-bottom: 1px solid var(--border-color);
+        }
+        .findings-table th {
+            position: sticky;
+            top: 0;
+            background: #f1f5f9;
+            font-weight: 700;
+            z-index: 2;
+        }
+        html.dark-theme .findings-table th {
+            background: #0f172a;
+            color: #e2e8f0;
+        }
+        .cat-badge {
+            display: inline-block;
+            padding: 2px 9px;
+            border-radius: 999px;
+            font-size: 11px;
+            font-weight: 800;
+            background: #dbeafe;
+            color: #1e40af;
+        }
+        .cat-badge.cpf { background: #fee2e2; color: #991b1b; }
+        .cat-badge.cnpj { background: #ffedd5; color: #9a3412; }
+        .cat-badge.email { background: #e0e7ff; color: #3730a3; }
+        .cat-badge.phone { background: #dcfce7; color: #166534; }
+        .cat-badge.custom { background: #f3e8ff; color: #6b21a8; }
+        .summary-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+        .summary-box {
+            background: #f8fafc;
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 14px;
+        }
+        html.dark-theme .summary-box {
+            background: #0f172a;
+        }
+        .summary-box small {
+            display: block;
+            font-size: 11.5px;
+            color: var(--text-secondary);
+            font-weight: 600;
+        }
+        .summary-box strong {
+            font-size: 20px;
+            color: var(--primary);
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <div class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <button class="toggle-btn" onclick="toggleSidebar()" title="Menu">☰</button>
+                <h1>📄 PDF Suite Pro</h1>
+                <p>Ferramentas profissionais</p>
+            </div>
+            <nav class="sidebar-nav"></nav>
+        </div>
+
+        <div class="content-area">
+            <div class="content-breadcrumb">
+                🕵️ Auto-Tarja LGPD Inteligente — Detecção &amp; Destruição Irreversível de Dados Sensíveis
+            </div>
+
+            <div style="margin-top: 30px;">
+                <div class="card" id="lgpdCard">
+                    <div class="tool-header">
+                        <h2>🕵️ Auto-Tarja LGPD Inteligente</h2>
+                        <p>Varre todo o PDF detectando automaticamente <strong>CPFs (com validação real de dígitos), CNPJs, e-mails, telefones, CEPs, cartões, chaves PIX e termos personalizados</strong> — removendo os dados permanentemente do arquivo.</p>
+                    </div>
+
+                    <input id="lgpdInput" type="file" accept=".pdf" style="display:none;" />
+                    <div class="suite-dropzone" id="lgpdDropzone">
+                        <div class="suite-dropzone-icon">🕵️</div>
+                        <h3>Arraste o documento PDF para auditoria LGPD</h3>
+                        <p>100% local e offline — nenhum dado pessoal sai do seu computador</p>
+                        <span class="browse-pill">Escolher PDF para Varrer</span>
+                    </div>
+
+                    <div id="lgpdFileBadge" style="display:none; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; padding:12px 16px; background:#eff6ff; border:1px solid #bfdbfe; border-radius:10px; margin-bottom:18px; color:#1e3a8a; font-size:13.5px;"></div>
+
+                    <!-- Configuração de Busca -->
+                    <div class="options" id="lgpdConfigBox" style="display:none;">
+                        <div style="font-size:13.5px; font-weight:700; margin-bottom:10px;">1. Quais categorias de dados sensíveis detectar?</div>
+                        <div class="cat-grid">
+                            <label class="cat-pill"><input type="checkbox" class="lgpd-cat" value="cpf" checked /> CPF (Validado)</label>
+                            <label class="cat-pill"><input type="checkbox" class="lgpd-cat" value="cnpj" checked /> CNPJ (Validado)</label>
+                            <label class="cat-pill"><input type="checkbox" class="lgpd-cat" value="email" checked /> E-mail</label>
+                            <label class="cat-pill"><input type="checkbox" class="lgpd-cat" value="phone" checked /> Telefone / Celular</label>
+                            <label class="cat-pill"><input type="checkbox" class="lgpd-cat" value="cep" checked /> CEP</label>
+                            <label class="cat-pill"><input type="checkbox" class="lgpd-cat" value="card" checked /> Cartão de Crédito</label>
+                            <label class="cat-pill"><input type="checkbox" class="lgpd-cat" value="pix_uuid" checked /> Chave PIX (UUID)</label>
+                        </div>
+
+                        <label style="display:block; font-size:13px; font-weight:700; margin-bottom:6px;" for="lgpdCustomTerms">Termos / Nomes / Pedidos Personalizados para Tarjar (opcional, separados por vírgula):</label>
+                        <input type="text" id="lgpdCustomTerms" placeholder="Ex: João da Silva, Matrícula 45901, Contrato 9920/2026" style="width:100%; margin-bottom:14px;" />
+
+                        <button type="button" id="lgpdScanBtn" class="action-btn-full" onclick="runLgpdScan()">
+                            🔍 Escanear PDF em Busca de Dados Sensíveis
+                        </button>
+                    </div>
+
+                    <!-- Revisão Interativa das Ocorrências -->
+                    <div id="lgpdReviewArea" style="display:none; margin-top:20px;">
+                        <div class="summary-row">
+                            <div class="summary-box"><small>Páginas Analisadas</small><strong id="sumPages">0</strong></div>
+                            <div class="summary-box"><small>Itens Detectados</small><strong id="sumItems">0</strong></div>
+                            <div class="summary-box"><small>Ocorrências Totais</small><strong id="sumOccur">0</strong></div>
+                            <div class="summary-box"><small>Selecionados p/ Tarja</small><strong id="sumSelected" style="color:#dc2626;">0</strong></div>
+                        </div>
+
+                        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:8px;">
+                            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                                <button type="button" onclick="toggleAllFindings(true)" style="padding:6px 12px; font-size:12px; border-radius:8px; background:#eff6ff; color:#1e40af; border:1px solid #bfdbfe; box-shadow:none;">✓ Marcar Todos</button>
+                                <button type="button" onclick="toggleAllFindings(false)" style="padding:6px 12px; font-size:12px; border-radius:8px; background:#f1f5f9; color:#334155; border:1px solid #cbd5e1; box-shadow:none;">Desmarcar Todos</button>
+                                <label style="display:inline-flex; align-items:center; gap:6px; font-size:12.5px; font-weight:600; cursor:pointer; margin-left:6px;">
+                                    <input type="checkbox" id="revealRawValues" onchange="renderFindingsTable()" />
+                                    Exibir valor completo na tabela
+                                </label>
+                            </div>
+                            <select id="filterCatSelect" onchange="renderFindingsTable()" style="padding:6px 10px; border-radius:8px; border:1px solid var(--border-color); font-size:12.5px;">
+                                <option value="all">Todas as categorias</option>
+                            </select>
+                        </div>
+
+                        <div class="findings-table-wrap">
+                            <table class="findings-table">
+                                <thead>
+                                    <tr>
+                                        <th style="width:42px;">Tarjar</th>
+                                        <th>Categoria</th>
+                                        <th>Dado Encontrado</th>
+                                        <th>Página</th>
+                                        <th>Qtd.</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="findingsTableBody"></tbody>
+                            </table>
+                        </div>
+
+                        <!-- Opções da Tarja -->
+                        <div class="options">
+                            <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap:14px;">
+                                <div>
+                                    <label style="display:block; font-size:13px; font-weight:700; margin-bottom:6px;">Cor da Tarja Definitiva</label>
+                                    <select id="lgpdFillColor" style="width:100%; padding:9px; border-radius:8px; border:2px solid var(--border-color);">
+                                        <option value="#000000" selected>⬛ Preto Sólido (Padrão Jurídico)</option>
+                                        <option value="#1e293b">◼️ Cinza Chumbo</option>
+                                        <option value="#ffffff">⬜ Branco Limpo (Invisível no papel)</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label style="display:block; font-size:13px; font-weight:700; margin-bottom:6px;">Texto sobre a Tarja (Opcional)</label>
+                                    <input type="text" id="lgpdLabelText" placeholder="Ex: [LGPD] ou deixe vazio" style="width:100%;" />
+                                </div>
+                                <div style="display:flex; align-items:flex-end;">
+                                    <label style="display:inline-flex; align-items:center; gap:8px; font-size:13px; font-weight:600; cursor:pointer; padding-bottom:8px;">
+                                        <input type="checkbox" id="lgpdScrubMeta" checked style="width:17px; height:17px;" />
+                                        Limpar metadados ocultos (Autor/Criador)
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <button type="button" id="lgpdRedactBtn" class="action-btn-full" onclick="runLgpdRedact()" style="background: linear-gradient(135deg, #dc2626, #991b1b);">
+                            🛡️ Aplicar Tarja LGPD Definitiva (Irreversível)
+                        </button>
+                    </div>
+
+                    <div class="progress-wrap" id="lgpdProgress" style="display:none;">
+                        <div class="progress"><span id="lgpdProgressBar"></span></div>
+                        <div class="status" id="lgpdStatus" style="text-align:center;"></div>
+                    </div>
+
+                    <div id="lgpdDownload" class="download-links"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="../js/shared.js"></script>
+    <script>
+        let lgpdFile = null;
+        let lgpdFindings = [];
+        let selectedIds = new Set();
+
+        document.addEventListener('DOMContentLoaded', () => {
+            bindDropzone(
+                document.getElementById('lgpdDropzone'),
+                document.getElementById('lgpdInput'),
+                files => loadLgpdFile(files[0])
+            );
+            PdfBridge.consumeIncomingFile(file => loadLgpdFile(file));
+        });
+
+        function loadLgpdFile(file) {
+            if (!file || !file.name.toLowerCase().endsWith('.pdf')) {
+                return showToast('Selecione um arquivo PDF válido.', 'warning');
+            }
+            lgpdFile = file;
+            lgpdFindings = [];
+            selectedIds.clear();
+
+            document.getElementById('lgpdDropzone').style.display = 'none';
+            document.getElementById('lgpdConfigBox').style.display = 'block';
+            document.getElementById('lgpdReviewArea').style.display = 'none';
+            document.getElementById('lgpdDownload').textContent = '';
+
+            const badge = document.getElementById('lgpdFileBadge');
+            badge.style.display = 'flex';
+            badge.innerHTML = `
+                <span>📄 <strong>${escapeHtml(file.name)}</strong> (${formatFileSize(file.size)})</span>
+                <button type="button" onclick="resetLgpd()" style="background:transparent;box-shadow:none;color:#1e40af;padding:4px 10px;font-size:13px;">Trocar PDF</button>
+            `;
+        }
+
+        function resetLgpd() {
+            lgpdFile = null;
+            lgpdFindings = [];
+            selectedIds.clear();
+            document.getElementById('lgpdInput').value = '';
+            document.getElementById('lgpdDropzone').style.display = 'block';
+            document.getElementById('lgpdFileBadge').style.display = 'none';
+            document.getElementById('lgpdConfigBox').style.display = 'none';
+            document.getElementById('lgpdReviewArea').style.display = 'none';
+            document.getElementById('lgpdProgress').style.display = 'none';
+            document.getElementById('lgpdDownload').textContent = '';
+        }
+
+        async function runLgpdScan() {
+            if (!lgpdFile) return;
+            const info = await PdfBridge.checkServer();
+            if (!info || info.status !== 'online' || !info.routes_v5) {
+                return showToast('Inicie ou atualize o servidor local via iniciar_suite.bat (v5.0) para usar a Auto-Tarja LGPD.', 'warning', 6000);
+            }
+
+            const btn = document.getElementById('lgpdScanBtn');
+            btn.disabled = true;
+            btn.textContent = '⏳ Varrendo páginas do PDF...';
+
+            try {
+                const cats = [...document.querySelectorAll('.lgpd-cat:checked')].map(c => c.value);
+                const rawCustom = document.getElementById('lgpdCustomTerms').value || '';
+                const customTerms = rawCustom.split(/[,;\n]+/).map(s => s.trim()).filter(Boolean);
+
+                const fd = new FormData();
+                fd.append('file', lgpdFile);
+                fd.append('categories', JSON.stringify(cats));
+                fd.append('custom_terms', JSON.stringify(customTerms));
+
+                const res = await fetch(`${PdfBridge.getBaseUrl()}/lgpd/scan`, { method: 'POST', body: fd });
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.error || 'Falha na varredura LGPD.');
+
+                lgpdFindings = data.findings || [];
+                selectedIds = new Set(lgpdFindings.map(f => f.id));
+
+                document.getElementById('sumPages').textContent = data.total_pages || 0;
+                document.getElementById('sumItems').textContent = data.total_items || 0;
+                document.getElementById('sumOccur').textContent = data.total_occurrences || 0;
+
+                const filterSel = document.getElementById('filterCatSelect');
+                filterSel.innerHTML = '<option value="all">Todas as categorias</option>';
+                const presentCats = new Set(lgpdFindings.map(f => f.category));
+                presentCats.forEach(c => {
+                    const f = lgpdFindings.find(x => x.category === c);
+                    const opt = document.createElement('option');
+                    opt.value = c;
+                    opt.textContent = `${f.category_label} (${lgpdFindings.filter(x => x.category === c).length})`;
+                    filterSel.appendChild(opt);
+                });
+
+                document.getElementById('lgpdReviewArea').style.display = 'block';
+                renderFindingsTable();
+
+                if (lgpdFindings.length === 0) {
+                    showToast('Nenhum dado sensível foi detectado nas categorias selecionadas.', 'info', 4000);
+                } else {
+                    showToast(`Encontradas ${data.total_occurrences} ocorrência(s) sensível(is)! Revise e aplique a tarja.`, 'success');
+                }
+            } catch (e) {
+                showToast('Erro na varredura: ' + e.message, 'error');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = '🔍 Escanear PDF Novamente';
+            }
+        }
+
+        function renderFindingsTable() {
+            const tbody = document.getElementById('findingsTableBody');
+            const filterCat = document.getElementById('filterCatSelect').value;
+            const reveal = document.getElementById('revealRawValues').checked;
+            tbody.textContent = '';
+
+            const visible = filterCat === 'all' ? lgpdFindings : lgpdFindings.filter(f => f.category === filterCat);
+            if (!visible.length) {
+                const tr = document.createElement('tr');
+                tr.innerHTML = '<td colspan="5" style="text-align:center; padding:22px; color:#64748b;">Nenhuma ocorrência para exibir.</td>';
+                tbody.appendChild(tr);
+            } else {
+                visible.forEach(f => {
+                    const tr = document.createElement('tr');
+                    const checked = selectedIds.has(f.id) ? 'checked' : '';
+                    tr.innerHTML = `
+                        <td><input type="checkbox" ${checked} onchange="toggleOneFinding(${f.id}, this.checked)" style="width:16px; height:16px; cursor:pointer;" /></td>
+                        <td><span class="cat-badge ${escapeHtml(f.category)}">${escapeHtml(f.category_label)}</span></td>
+                        <td style="font-family:Consolas, monospace; font-weight:600;">${escapeHtml(reveal ? f.text : f.masked)}</td>
+                        <td>Pág. ${f.page}</td>
+                        <td>${f.occurrences}x</td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+            }
+
+            let selOccur = 0;
+            lgpdFindings.forEach(f => { if (selectedIds.has(f.id)) selOccur += f.occurrences; });
+            document.getElementById('sumSelected').textContent = selOccur;
+            document.getElementById('lgpdRedactBtn').disabled = selOccur === 0;
+        }
+
+        function toggleOneFinding(id, isChecked) {
+            if (isChecked) selectedIds.add(id);
+            else selectedIds.delete(id);
+            renderFindingsTable();
+        }
+
+        function toggleAllFindings(flag) {
+            selectedIds = flag ? new Set(lgpdFindings.map(f => f.id)) : new Set();
+            renderFindingsTable();
+        }
+
+        async function runLgpdRedact() {
+            if (!lgpdFile) return;
+            const chosen = lgpdFindings.filter(f => selectedIds.has(f.id));
+            if (!chosen.length) return showToast('Selecione pelo menos um item para tarjar.', 'warning');
+
+            const progWrap = document.getElementById('lgpdProgress');
+            const progBar = document.getElementById('lgpdProgressBar');
+            const progTxt = document.getElementById('lgpdStatus');
+            const dlArea = document.getElementById('lgpdDownload');
+            const btn = document.getElementById('lgpdRedactBtn');
+
+            btn.disabled = true;
+            progWrap.style.display = 'block';
+            dlArea.textContent = '';
+            progBar.style.width = '10%';
+            progTxt.textContent = 'Destruindo permanentemente os dados selecionados...';
+
+            try {
+                const fd = new FormData();
+                fd.append('file', lgpdFile);
+                fd.append('selections', JSON.stringify(chosen.map(c => ({ page: c.page, rects: c.rects }))));
+                fd.append('fill_color', document.getElementById('lgpdFillColor').value);
+                fd.append('label_text', document.getElementById('lgpdLabelText').value.trim());
+                fd.append('scrub_metadata', document.getElementById('lgpdScrubMeta').checked ? 'true' : 'false');
+
+                const { taskId, data, downloadUrl } = await PdfBridge.runTask('/lgpd/redact', fd, {
+                    onProgress: (p, msg) => {
+                        progBar.style.width = `${p}%`;
+                        progTxt.textContent = msg;
+                    }
+                });
+
+                progBar.style.width = '100%';
+                progTxt.textContent = data.detail || 'Anonimização concluída!';
+
+                const a = document.createElement('a');
+                a.href = downloadUrl;
+                a.download = data.filename || 'anonimizado_LGPD.pdf';
+                a.className = 'download-btn-banner';
+                a.textContent = `📥 Baixar ${data.filename || 'PDF Anonimizado (LGPD)'}`;
+                dlArea.appendChild(a);
+
+                // Gera certificado/relatório local de auditoria LGPD (.TXT)
+                const auditLines = [
+                    'RELATÓRIO DE ANONIMIZAÇÃO LGPD — PDF Suite Pro v5.0',
+                    `Data/Hora: ${new Date().toLocaleString('pt-BR')}`,
+                    `Arquivo Original: ${lgpdFile.name}`,
+                    `Arquivo Gerado: ${data.filename || 'anonimizado_LGPD.pdf'}`,
+                    `Ocorrências Removidas Permanentemente: ${(data.stats || {}).redacted_occurrences || 0}`,
+                    `Páginas Afetadas: ${(data.stats || {}).pages_affected || 0}`,
+                    `Metadados de Autoria Limpos: ${document.getElementById('lgpdScrubMeta').checked ? 'Sim' : 'Não'}`,
+                    '',
+                    '--- ITENS TARJADOS (MASCARADOS) ---',
+                    ...chosen.map(c => `[Pág ${c.page}] ${c.category_label}: ${c.masked} (${c.occurrences}x)`)
+                ].join('\n');
+                const certBlob = new Blob([auditLines], { type: 'text/plain;charset=utf-8' });
+                const certUrl = URL.createObjectURL(certBlob);
+                const certBtn = document.createElement('a');
+                certBtn.href = certUrl;
+                certBtn.download = `certificado_LGPD_${lgpdFile.name.replace(/\.pdf$/i, '')}.txt`;
+                certBtn.className = 'download-link';
+                certBtn.style.cssText = 'display:inline-block; margin-top:12px; background:#334155;';
+                certBtn.textContent = '📋 Baixar Relatório de Auditoria LGPD (.TXT)';
+                dlArea.appendChild(certBtn);
+
+                PdfBridge.renderHandoffBar(dlArea, taskId, data.filename || 'anonimizado_LGPD.pdf', 'lgpd.html');
+                showToast('Dados sensíveis destruídos permanentemente!', 'success');
+            } catch (e) {
+                progWrap.style.display = 'none';
+                showToast('Erro na redação LGPD: ' + e.message, 'error');
+            } finally {
+                btn.disabled = false;
+            }
+        }
+    </script>
+</body>
+
+</html>

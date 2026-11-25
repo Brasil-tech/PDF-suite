@@ -1,22 +1,50 @@
-// Shared JavaScript for PDF Suite Pro v3.4 (100% Offline Ready)
+// Shared JavaScript for PDF Suite Pro v5.0 (Dark Mode + Ctrl+K + Handoff + Offline Ready)
+
+// Aplica Dark Mode antes do primeiro paint para evitar flash branco
+(function initThemeEarly() {
+  try {
+    if (localStorage.getItem('pdfSuiteTheme') === 'dark') {
+      document.documentElement.classList.add('dark-theme');
+    }
+  } catch { /* ignore */ }
+})();
 
 window.currentFiles = {};
 const _objectUrlsByTool = {};
 
-// === Navegação Lateral Unificada ===
+// === Navegação Lateral Unificada v5.0 ===
 const SUITE_NAV_ITEMS = [
-  { id: 'index.html', icon: '🏠', label: 'Início', rootPath: 'index.html', toolPath: '../index.html' },
-  { id: 'compress.html', icon: '🗜️', label: 'Comprimir PDF', rootPath: 'tools/compress.html', toolPath: 'compress.html' },
-  { id: 'zip.html', icon: '📦', label: 'ZIP Pastas & PDFs', rootPath: 'tools/zip.html', toolPath: 'zip.html' },
-  { id: 'edit.html', icon: '✏️', label: 'Editar PDF', rootPath: 'tools/edit.html', toolPath: 'edit.html' },
-  { id: 'organize.html', icon: '📑', label: 'Organizar Páginas', rootPath: 'tools/organize.html', toolPath: 'organize.html' },
-  { id: 'split.html', icon: '✂️', label: 'Dividir PDF', rootPath: 'tools/split.html', toolPath: 'split.html' },
-  { id: 'merge.html', icon: '📄', label: 'Juntar PDFs', rootPath: 'tools/merge.html', toolPath: 'merge.html' },
-  { id: 'sign.html', icon: '✍️', label: 'Assinar / Carimbar', rootPath: 'tools/sign.html', toolPath: 'sign.html' },
-  { id: 'extract_images.html', icon: '🖼️', label: 'Extrair Imagens', rootPath: 'tools/extract_images.html', toolPath: 'extract_images.html' },
-  { id: 'converters.html', icon: '🔄', label: 'Conversores', rootPath: 'tools/converters.html', toolPath: 'converters.html' },
-  { id: 'other.html', icon: '🛡️', label: 'Segurança & Marca D\'Água', rootPath: 'tools/other.html', toolPath: 'other.html' }
+  { id: 'index.html', icon: '🏠', label: 'Início', keywords: 'home inicio dashboard historico', rootPath: 'index.html', toolPath: '../index.html' },
+  { id: 'pipeline.html', icon: '⚡', label: 'Receitas (Automação)', keywords: 'pipeline automacao fluxo receita cadeia lote combo', rootPath: 'tools/pipeline.html', toolPath: 'pipeline.html' },
+  { id: 'compress.html', icon: '🗜️', label: 'Comprimir PDF', keywords: 'reduzir tamanho alvo mb kb dpi grayscale scan', rootPath: 'tools/compress.html', toolPath: 'compress.html' },
+  { id: 'zip.html', icon: '📦', label: 'ZIP Pastas & PDFs', keywords: 'zip compactar pasta extrair volume senha turbo', rootPath: 'tools/zip.html', toolPath: 'zip.html' },
+  { id: 'lgpd.html', icon: '🕵️', label: 'Auto-Tarja LGPD', keywords: 'lgpd cpf cnpj email telefone anonimizar tarja ocultar sensivel', rootPath: 'tools/lgpd.html', toolPath: 'lgpd.html' },
+  { id: 'compare.html', icon: '🔍', label: 'Comparar 2 PDFs', keywords: 'diff diferencas comparar versao contrato minuta', rootPath: 'tools/compare.html', toolPath: 'compare.html' },
+  { id: 'edit.html', icon: '✏️', label: 'Editar PDF', keywords: 'texto desenho forma borracha caneta numeracao', rootPath: 'tools/edit.html', toolPath: 'edit.html' },
+  { id: 'organize.html', icon: '📑', label: 'Organizar Páginas', keywords: 'reordenar girar excluir duplicar pagina', rootPath: 'tools/organize.html', toolPath: 'organize.html' },
+  { id: 'split.html', icon: '✂️', label: 'Dividir PDF', keywords: 'separar extrair paginas intervalo partes', rootPath: 'tools/split.html', toolPath: 'split.html' },
+  { id: 'merge.html', icon: '📄', label: 'Juntar PDFs', keywords: 'unir mesclar combinar sumario bookmarks', rootPath: 'tools/merge.html', toolPath: 'merge.html' },
+  { id: 'sign.html', icon: '✍️', label: 'Assinar / Carimbar', keywords: 'assinatura rubrica carimbo aprovado data', rootPath: 'tools/sign.html', toolPath: 'sign.html' },
+  { id: 'extract_images.html', icon: '🖼️', label: 'Extrair Imagens', keywords: 'fotos figuras png jpg zip extrator', rootPath: 'tools/extract_images.html', toolPath: 'extract_images.html' },
+  { id: 'converters.html', icon: '🔄', label: 'Conversores', keywords: 'word docx excel xlsx ppt pptx html txt texto imagens', rootPath: 'tools/converters.html', toolPath: 'converters.html' },
+  { id: 'other.html', icon: '🛡️', label: 'Segurança & Metadados', keywords: 'senha proteger aes256 desbloquear marca dagua metadados autor', rootPath: 'tools/other.html', toolPath: 'other.html' }
 ];
+
+function isDarkMode() {
+  return document.documentElement.classList.contains('dark-theme');
+}
+
+function toggleDarkMode() {
+  const dark = document.documentElement.classList.toggle('dark-theme');
+  try {
+    localStorage.setItem('pdfSuiteTheme', dark ? 'dark' : 'light');
+  } catch { /* ignore */ }
+  const themeBtn = document.getElementById('suiteThemeToggleBtn');
+  if (themeBtn) {
+    themeBtn.textContent = dark ? '☀️' : '🌙';
+    themeBtn.title = dark ? 'Mudar para Tema Claro' : 'Mudar para Tema Escuro (Dark Mode)';
+  }
+}
 
 function renderUnifiedSidebar() {
   const nav = document.querySelector('#sidebar .sidebar-nav');
@@ -26,6 +54,33 @@ function renderUnifiedSidebar() {
   const isInTools = path.includes('/tools/');
   let currentFile = path.split('/').pop() || 'index.html';
   if (currentFile === '') currentFile = 'index.html';
+
+  // Injeta controles de Tema (Dark Mode) + Busca Ctrl+K no cabeçalho da sidebar
+  const header = document.querySelector('#sidebar .sidebar-header');
+  if (header && !document.getElementById('suiteThemeToggleBtn')) {
+    const existingToggle = header.querySelector('.toggle-btn');
+    const bar = document.createElement('div');
+    bar.className = 'sidebar-quick-actions';
+    if (existingToggle) bar.appendChild(existingToggle);
+
+    const themeBtn = document.createElement('button');
+    themeBtn.id = 'suiteThemeToggleBtn';
+    themeBtn.type = 'button';
+    themeBtn.className = 'toggle-btn';
+    themeBtn.textContent = isDarkMode() ? '☀️' : '🌙';
+    themeBtn.title = isDarkMode() ? 'Mudar para Tema Claro' : 'Mudar para Tema Escuro (Dark Mode)';
+    themeBtn.onclick = toggleDarkMode;
+    bar.appendChild(themeBtn);
+
+    header.prepend(bar);
+
+    const searchBtn = document.createElement('button');
+    searchBtn.type = 'button';
+    searchBtn.className = 'sidebar-search-btn';
+    searchBtn.innerHTML = '<span class="icon">🔍</span><span>Ir para ferramenta...</span><kbd>Ctrl+K</kbd>';
+    searchBtn.onclick = openCommandPalette;
+    header.parentNode.insertBefore(searchBtn, nav);
+  }
 
   nav.textContent = '';
   SUITE_NAV_ITEMS.forEach(item => {
@@ -62,7 +117,7 @@ function renderUnifiedSidebar() {
       if (info && info.status === 'online') {
         footer.classList.add('online');
         dot.style.background = '#34d399';
-        txt.textContent = `Motor Python Online (v${info.version || '3.4'})`;
+        txt.textContent = `Motor Python Online (v${info.version || '5.0'})`;
       } else {
         footer.classList.add('offline');
         dot.style.background = '#fbbf24';
@@ -70,6 +125,143 @@ function renderUnifiedSidebar() {
       }
     });
   }
+}
+
+// === Paleta de Comandos Global (Ctrl+K) ===
+let _cmdkActiveIdx = 0;
+let _cmdkFiltered = [];
+
+function initCommandPalette() {
+  if (document.getElementById('suiteCmdkBackdrop')) return;
+  const backdrop = document.createElement('div');
+  backdrop.id = 'suiteCmdkBackdrop';
+  backdrop.className = 'cmdk-backdrop';
+  backdrop.innerHTML = `
+    <div class="cmdk-modal" role="dialog" aria-label="Paleta de Comandos">
+      <div class="cmdk-input-wrap">
+        <span style="font-size:18px;">🔍</span>
+        <input id="suiteCmdkInput" class="cmdk-input" type="text" placeholder="Digite o que deseja fazer (ex: lgpd, comparar, zip, senha, excel, escuro)..." autocomplete="off" />
+      </div>
+      <div id="suiteCmdkList" class="cmdk-list"></div>
+      <div class="cmdk-footer">
+        <span>↑↓ Navegar • Enter Abrir • Esc Fechar</span>
+        <span>PDF Suite Pro v5.0</span>
+      </div>
+    </div>
+  `;
+  backdrop.addEventListener('click', (e) => {
+    if (e.target === backdrop) closeCommandPalette();
+  });
+  document.body.appendChild(backdrop);
+
+  const inp = document.getElementById('suiteCmdkInput');
+  inp.addEventListener('input', () => renderCommandPaletteList(inp.value));
+  inp.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      _cmdkActiveIdx = Math.min(_cmdkFiltered.length - 1, _cmdkActiveIdx + 1);
+      highlightCmdkItem();
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      _cmdkActiveIdx = Math.max(0, _cmdkActiveIdx - 1);
+      highlightCmdkItem();
+    } else if (e.key === 'Enter' && _cmdkFiltered[_cmdkActiveIdx]) {
+      e.preventDefault();
+      _cmdkFiltered[_cmdkActiveIdx].run();
+      closeCommandPalette();
+    } else if (e.key === 'Escape') {
+      closeCommandPalette();
+    }
+  });
+
+  window.addEventListener('keydown', (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+      e.preventDefault();
+      const bd = document.getElementById('suiteCmdkBackdrop');
+      if (bd && bd.classList.contains('open')) closeCommandPalette();
+      else openCommandPalette();
+    }
+  });
+}
+
+function openCommandPalette() {
+  initCommandPalette();
+  const bd = document.getElementById('suiteCmdkBackdrop');
+  const inp = document.getElementById('suiteCmdkInput');
+  bd.classList.add('open');
+  inp.value = '';
+  renderCommandPaletteList('');
+  setTimeout(() => inp.focus(), 20);
+}
+
+function closeCommandPalette() {
+  const bd = document.getElementById('suiteCmdkBackdrop');
+  if (bd) bd.classList.remove('open');
+}
+
+function renderCommandPaletteList(query) {
+  const listEl = document.getElementById('suiteCmdkList');
+  if (!listEl) return;
+  const path = window.location.pathname.replace(/\\/g, '/');
+  const isInTools = path.includes('/tools/');
+  const q = (query || '').trim().toLowerCase();
+
+  const actions = [
+    ...SUITE_NAV_ITEMS.map(item => ({
+      icon: item.icon,
+      title: item.label,
+      sub: item.keywords,
+      run: () => { window.location.href = isInTools ? item.toolPath : item.rootPath; }
+    })),
+    {
+      icon: isDarkMode() ? '☀️' : '🌙',
+      title: isDarkMode() ? 'Mudar para Tema Claro' : 'Ativar Tema Escuro (Dark Mode)',
+      sub: 'tema escuro claro dark light aparencia',
+      run: () => toggleDarkMode()
+    }
+  ];
+
+  _cmdkFiltered = q
+    ? actions.filter(a => (a.title + ' ' + a.sub).toLowerCase().includes(q))
+    : actions;
+  _cmdkActiveIdx = 0;
+
+  listEl.textContent = '';
+  if (!_cmdkFiltered.length) {
+    const empty = document.createElement('div');
+    empty.style.cssText = 'padding:18px; text-align:center; color:#64748b; font-size:13.5px;';
+    empty.textContent = 'Nenhuma ferramenta encontrada para essa busca.';
+    listEl.appendChild(empty);
+    return;
+  }
+
+  _cmdkFiltered.forEach((act, idx) => {
+    const row = document.createElement('div');
+    row.className = 'cmdk-item' + (idx === 0 ? ' active' : '');
+    row.innerHTML = `
+      <div style="display:flex; align-items:center; gap:12px;">
+        <span style="font-size:18px;">${act.icon}</span>
+        <div>
+          <div style="font-weight:700; font-size:13.5px;">${escapeHtml(act.title)}</div>
+          <div class="cmdk-item-sub">${escapeHtml(act.sub.split(' ').slice(0, 5).join(' • '))}</div>
+        </div>
+      </div>
+      <span style="font-size:11px; color:#94a3b8;">↵</span>
+    `;
+    row.onclick = () => {
+      act.run();
+      closeCommandPalette();
+    };
+    listEl.appendChild(row);
+  });
+}
+
+function highlightCmdkItem() {
+  const rows = document.querySelectorAll('#suiteCmdkList .cmdk-item');
+  rows.forEach((r, i) => {
+    r.classList.toggle('active', i === _cmdkActiveIdx);
+    if (i === _cmdkActiveIdx) r.scrollIntoView({ block: 'nearest' });
+  });
 }
 
 // Impede que o navegador abra um PDF acidentalmente ao arrastar fora da dropzone
@@ -80,6 +272,7 @@ function preventWindowFileDrop() {
 
 document.addEventListener('DOMContentLoaded', () => {
   renderUnifiedSidebar();
+  initCommandPalette();
   preventWindowFileDrop();
   try {
     if (localStorage.getItem('pdfSuiteSidebarCollapsed') === '1') {
@@ -640,10 +833,19 @@ class PdfBridge {
 
         if (progData.status === 'completed') {
           if (onProgress) onProgress(100, progData.detail || 'Concluído!', progData);
+          const dlUrl = PdfBridge.downloadUrl(taskId);
+          PdfBridge.recordHistory({
+            taskId,
+            filename: progData.filename || 'resultado.pdf',
+            endpoint,
+            detail: progData.detail || 'Concluído',
+            downloadUrl: dlUrl,
+            createdAt: Date.now()
+          });
           return {
             taskId,
             data: progData,
-            downloadUrl: PdfBridge.downloadUrl(taskId)
+            downloadUrl: dlUrl
           };
         }
 
@@ -664,6 +866,107 @@ class PdfBridge {
           throw new Error('Conexão perdida com o servidor local durante o processamento.');
         }
       }
+    }
+  }
+
+  // === Histórico Local da Sessão (30 minutos — alinhado ao TTL do servidor) ===
+  static recordHistory(entry) {
+    try {
+      const now = Date.now();
+      const ttlMs = 28 * 60 * 1000;
+      const prev = PdfBridge.getHistory().filter(it => (now - (it.createdAt || 0)) < ttlMs && it.taskId !== entry.taskId);
+      prev.unshift(entry);
+      localStorage.setItem('pdfSuiteSessionHistory', JSON.stringify(prev.slice(0, 12)));
+    } catch { /* ignore storage quota */ }
+  }
+
+  static getHistory() {
+    try {
+      const raw = localStorage.getItem('pdfSuiteSessionHistory');
+      const parsed = raw ? JSON.parse(raw) : [];
+      const now = Date.now();
+      const ttlMs = 28 * 60 * 1000;
+      return Array.isArray(parsed) ? parsed.filter(it => (now - (it.createdAt || 0)) < ttlMs) : [];
+    } catch {
+      return [];
+    }
+  }
+
+  static clearHistory() {
+    try {
+      localStorage.removeItem('pdfSuiteSessionHistory');
+    } catch { /* ignore */ }
+  }
+
+  // === Continuidade Entre Ferramentas ("➡️ Continuar com este PDF em...") ===
+  static renderHandoffBar(containerEl, taskId, filename, currentToolFile = '') {
+    if (!containerEl || !taskId) return;
+    if (filename && !filename.toLowerCase().endsWith('.pdf')) return;
+
+    const existing = containerEl.querySelector('.handoff-bar');
+    if (existing) existing.remove();
+
+    const path = window.location.pathname.replace(/\\/g, '/');
+    const isInTools = path.includes('/tools/');
+    const curFile = currentToolFile || (path.split('/').pop() || '');
+
+    const targets = [
+      { file: 'compress.html', icon: '🗜️', label: 'Comprimir' },
+      { file: 'lgpd.html', icon: '🕵️', label: 'Auto-Tarja LGPD' },
+      { file: 'sign.html', icon: '✍️', label: 'Assinar' },
+      { file: 'other.html', icon: '🔒', label: 'Proteger / Marca D\'Água' },
+      { file: 'edit.html', icon: '✏️', label: 'Editar' },
+      { file: 'split.html', icon: '✂️', label: 'Dividir' },
+      { file: 'zip.html', icon: '📦', label: 'Zipar' }
+    ].filter(t => t.file !== curFile);
+
+    const bar = document.createElement('div');
+    bar.className = 'handoff-bar';
+
+    const title = document.createElement('div');
+    title.className = 'handoff-bar-title';
+    title.textContent = '➡️ Continuar com este PDF em outra ferramenta (sem baixar e subir novamente):';
+    bar.appendChild(title);
+
+    const chips = document.createElement('div');
+    chips.className = 'handoff-chips';
+
+    const q = `?from_task=${encodeURIComponent(taskId)}&fname=${encodeURIComponent(filename || 'documento.pdf')}`;
+    targets.forEach(t => {
+      const a = document.createElement('a');
+      a.className = 'handoff-chip';
+      a.href = (isInTools ? t.file : `tools/${t.file}`) + q;
+      a.textContent = `${t.icon} ${t.label}`;
+      chips.appendChild(a);
+    });
+
+    bar.appendChild(chips);
+    containerEl.appendChild(bar);
+  }
+
+  static async consumeIncomingFile(onFileReady) {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const taskId = params.get('from_task');
+      if (!taskId) return false;
+      const fname = params.get('fname') || 'documento_recebido.pdf';
+
+      // Limpa URL imediatamente para evitar recarregar no F5
+      if (window.history && window.history.replaceState) {
+        window.history.replaceState({}, document.title, window.location.pathname);
+      }
+
+      showToast(`⚡ Carregando "${fname}" da etapa anterior...`, 'info', 2600);
+      const res = await fetch(PdfBridge.downloadUrl(taskId));
+      if (!res.ok) throw new Error('Arquivo temporário expirado ou servidor offline.');
+      const blob = await res.blob();
+      const file = new File([blob], fname, { type: blob.type || 'application/pdf', lastModified: Date.now() });
+      await onFileReady(file);
+      showToast(`✅ "${fname}" pronto para continuar!`, 'success', 2800);
+      return true;
+    } catch (e) {
+      showToast('Não foi possível importar o arquivo da etapa anterior: ' + e.message, 'warning');
+      return false;
     }
   }
 }

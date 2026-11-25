@@ -30,6 +30,14 @@ from zip_manager import (
     merge_pdfs_inside_zip,
     reoptimize_existing_zip,
 )
+from pdf_enterprise import (
+    apply_lgpd_redactions,
+    compare_two_pdfs,
+    inspect_pdf_metadata,
+    run_automation_pipeline,
+    scan_lgpd_sensitive_data,
+    update_pdf_metadata,
+)
 
 try:
     import pikepdf
@@ -665,6 +673,152 @@ def zip_merge_pdfs_worker(task_id, zip_path, password=""):
         update_task(task_id, status="error", error_msg=str(e), detail=f"Erro: {e}")
     finally:
         safe_remove(zip_path)
+
+
+# ==============================================================================
+# 1C. RECURSOS CORPORATIVOS v5.0 (Auto-Tarja LGPD, Comparador, Pipeline, Metadados)
+# ==============================================================================
+
+def lgpd_redact_worker(task_id, input_path, selections, fill_hex, label_text, scrub_metadata):
+    output_path = None
+    try:
+        stem = get_task_stem(task_id, "documento")
+        update_task(task_id, status="processing", progress=10, detail="Aplicando redação irreversível LGPD...")
+
+        def _prog(p, msg=None):
+            update_task(task_id, progress=p, detail=msg) if msg else update_task(task_id, progress=p)
+
+        fd, output_path = tempfile.mkstemp(suffix=".pdf")
+        os.close(fd)
+
+        stats = apply_lgpd_redactions(
+            input_path=input_path,
+            output_path=output_path,
+            selections=selections,
+            fill_hex=fill_hex,
+            label_text=label_text,
+            scrub_metadata=scrub_metadata,
+            progress_callback=_prog,
+        )
+
+        update_task(
+            task_id,
+            progress=100,
+            status="completed",
+            detail=f"Anonimização LGPD concluída! {stats['redacted_occurrences']} dado(s) destruído(s) em {stats['pages_affected']} página(s).",
+            file_path=output_path,
+            filename=f"{stem}_anonimizado_LGPD.pdf",
+            stats=stats,
+        )
+    except Exception as e:
+        safe_remove(output_path)
+        update_task(task_id, status="error", error_msg=str(e), detail=f"Erro LGPD: {e}")
+    finally:
+        safe_remove(input_path)
+
+
+def compare_pdfs_worker(task_id, path_a, path_b, name_a, name_b):
+    report_path = None
+    try:
+        update_task(task_id, status="processing", progress=5, detail="Iniciando comparação visual e textual...")
+
+        def _prog(p, msg=None):
+            update_task(task_id, progress=p, detail=msg) if msg else update_task(task_id, progress=p)
+
+        fd, report_path = tempfile.mkstemp(suffix=".pdf")
+        os.close(fd)
+
+        result = compare_two_pdfs(
+            path_a=path_a,
+            path_b=path_b,
+            report_pdf_path=report_path,
+            name_a=name_a,
+            name_b=name_b,
+            progress_callback=_prog,
+        )
+
+        stem_a = clean_stem(name_a, "docA")[:40]
+        stem_b = clean_stem(name_b, "docB")[:40]
+        update_task(
+            task_id,
+            progress=100,
+            status="completed",
+            detail=f"Comparação concluída: {result['changed_pages']} de {result['total_pages_compared']} página(s) alterada(s) ({result['overall_similarity']}% similaridade).",
+            file_path=report_path,
+            filename=f"relatorio_diff_{stem_a}_vs_{stem_b}.pdf",
+            comparison=result,
+        )
+    except Exception as e:
+        safe_remove(report_path)
+        update_task(task_id, status="error", error_msg=str(e), detail=f"Erro na comparação: {e}")
+    finally:
+        safe_remove(path_a)
+        safe_remove(path_b)
+
+
+def pipeline_worker(task_id, files_data, temp_dir, config):
+    output_path = None
+    try:
+        update_task(task_id, status="processing", progress=5, detail="Executando receita de automação em cadeia...")
+
+        def _prog(p, msg=None):
+            update_task(task_id, progress=p, detail=msg) if msg else update_task(task_id, progress=p)
+
+        suffix = ".zip" if config.get("wrap_zip_enabled") else ".pdf"
+        fd, output_path = tempfile.mkstemp(suffix=suffix)
+        os.close(fd)
+
+        final_filename, steps_log, stats = run_automation_pipeline(
+            files_data=files_data,
+            config=config,
+            output_path=output_path,
+            gs_bin=GS_BIN,
+            progress_callback=_prog,
+        )
+
+        update_task(
+            task_id,
+            progress=100,
+            status="completed",
+            detail=f"Receita concluída com {len(steps_log)} etapa(s) executada(s)!",
+            file_path=output_path,
+            filename=final_filename,
+            stats=stats,
+        )
+    except Exception as e:
+        safe_remove(output_path)
+        update_task(task_id, status="error", error_msg=str(e), detail=f"Erro na receita: {e}")
+    finally:
+        if temp_dir and os.path.exists(temp_dir):
+            shutil.rmtree(temp_dir, ignore_errors=True)
+
+
+def metadata_update_worker(task_id, input_path, fields, clear_all):
+    output_path = None
+    try:
+        stem = get_task_stem(task_id, "documento")
+        update_task(task_id, status="processing", progress=30, detail="Atualizando propriedades e metadados do PDF...")
+
+        fd, output_path = tempfile.mkstemp(suffix=".pdf")
+        os.close(fd)
+        stats = update_pdf_metadata(input_path, output_path, fields=fields, clear_all=clear_all)
+
+        suffix_lbl = "metadados_limpos" if clear_all else "propriedades"
+        detail = "Todos os metadados ocultos e rastros de autoria foram removidos!" if clear_all else "Metadados do PDF atualizados com sucesso!"
+        update_task(
+            task_id,
+            progress=100,
+            status="completed",
+            detail=detail,
+            file_path=output_path,
+            filename=f"{stem}_{suffix_lbl}.pdf",
+            stats=stats,
+        )
+    except Exception as e:
+        safe_remove(output_path)
+        update_task(task_id, status="error", error_msg=str(e), detail=f"Erro: {e}")
+    finally:
+        safe_remove(input_path)
 
 
 # ==============================================================================
@@ -2572,6 +2726,154 @@ def zip_merge_pdfs():
         return jsonify({"error": str(e)}), 500
 
 
+@app.route("/lgpd/scan", methods=["POST"])
+def lgpd_scan():
+    file, err = _require_uploaded_file("file")
+    if err:
+        return err
+
+    try:
+        categories = json.loads(request.form.get("categories", '["cpf","cnpj","email","phone","cep","card","pix_uuid"]'))
+        custom_terms = json.loads(request.form.get("custom_terms", "[]"))
+    except (TypeError, ValueError):
+        return jsonify({"error": "Parâmetros de busca LGPD inválidos."}), 400
+
+    input_path = None
+    try:
+        fd, input_path = tempfile.mkstemp(suffix=".pdf")
+        os.close(fd)
+        file.save(input_path)
+        result = scan_lgpd_sensitive_data(input_path, categories=categories, custom_terms=custom_terms)
+        return jsonify(result)
+    except Exception as e:
+        return jsonify({"error": f"Falha na varredura LGPD: {e}"}), 500
+    finally:
+        safe_remove(input_path)
+
+
+@app.route("/lgpd/redact", methods=["POST"])
+def lgpd_redact():
+    file, err = _require_uploaded_file("file")
+    if err:
+        return err
+
+    try:
+        selections = json.loads(request.form.get("selections", "[]"))
+        fill_hex = request.form.get("fill_color", "#000000")
+        label_text = request.form.get("label_text", "").strip()[:30]
+        scrub_metadata = parse_bool_param("scrub_metadata", True)
+    except (TypeError, ValueError):
+        return jsonify({"error": "Seleções LGPD inválidas."}), 400
+
+    try:
+        fd, input_path = tempfile.mkstemp(suffix=".pdf")
+        os.close(fd)
+        file.save(input_path)
+        task_id = create_task(file.filename)
+        executor.submit(lgpd_redact_worker, task_id, input_path, selections, fill_hex, label_text, scrub_metadata)
+        return jsonify({"task_id": task_id, "message": "LGPD redaction started"})
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
+
+
+@app.route("/compare", methods=["POST"])
+def compare_pdfs_route():
+    file_a, err_a = _require_uploaded_file("file_a")
+    if err_a:
+        return jsonify({"error": "Envie o Documento A (Original)."}), 400
+    file_b, err_b = _require_uploaded_file("file_b")
+    if err_b:
+        return jsonify({"error": "Envie o Documento B (Revisado)."}), 400
+
+    try:
+        fd_a, path_a = tempfile.mkstemp(suffix=".pdf")
+        os.close(fd_a)
+        file_a.save(path_a)
+
+        fd_b, path_b = tempfile.mkstemp(suffix=".pdf")
+        os.close(fd_b)
+        file_b.save(path_b)
+
+        task_id = create_task(f"diff_{file_a.filename}")
+        executor.submit(compare_pdfs_worker, task_id, path_a, path_b, file_a.filename, file_b.filename)
+        return jsonify({"task_id": task_id, "message": "Comparison started"})
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
+
+
+@app.route("/pipeline/run", methods=["POST"])
+def pipeline_run():
+    files = request.files.getlist("files[]") or request.files.getlist("files")
+    if not files or not files[0].filename:
+        return jsonify({"error": "Envie pelo menos um arquivo PDF para executar a receita."}), 400
+    if len(files) > 50:
+        return jsonify({"error": "Máximo de 50 PDFs por execução de receita."}), 400
+
+    try:
+        config = json.loads(request.form.get("config", "{}"))
+    except (TypeError, ValueError):
+        return jsonify({"error": "Configuração JSON da receita inválida."}), 400
+
+    temp_dir = None
+    try:
+        temp_dir = tempfile.mkdtemp(prefix="pipe_in_")
+        files_data = []
+        for idx, f in enumerate(files):
+            safe_name = os.path.basename(f.filename or f"doc_{idx + 1}.pdf")
+            p = os.path.join(temp_dir, f"{idx:03d}_{safe_name}")
+            f.save(p)
+            files_data.append({"path": p, "name": safe_name})
+
+        task_id = create_task(files_data[0]["name"])
+        executor.submit(pipeline_worker, task_id, files_data, temp_dir, config)
+        return jsonify({"task_id": task_id, "message": "Pipeline started"})
+    except Exception as e:
+        if temp_dir and os.path.exists(temp_dir):
+            shutil.rmtree(temp_dir, ignore_errors=True)
+        return jsonify({"error": str(e)}), 500
+
+
+@app.route("/metadata/inspect", methods=["POST"])
+def metadata_inspect():
+    file, err = _require_uploaded_file("file")
+    if err:
+        return err
+
+    input_path = None
+    try:
+        fd, input_path = tempfile.mkstemp(suffix=".pdf")
+        os.close(fd)
+        file.save(input_path)
+        return jsonify(inspect_pdf_metadata(input_path))
+    except Exception as e:
+        return jsonify({"error": f"Falha ao inspecionar metadados: {e}"}), 500
+    finally:
+        safe_remove(input_path)
+
+
+@app.route("/metadata/update", methods=["POST"])
+def metadata_update():
+    file, err = _require_uploaded_file("file")
+    if err:
+        return err
+
+    try:
+        fields = json.loads(request.form.get("fields", "{}"))
+        clear_all = parse_bool_param("clear_all", False)
+    except (TypeError, ValueError):
+        return jsonify({"error": "Campos de metadados inválidos."}), 400
+
+    try:
+        fd, input_path = tempfile.mkstemp(suffix=".pdf")
+        os.close(fd)
+        file.save(input_path)
+        task_id = create_task(file.filename)
+        executor.submit(metadata_update_worker, task_id, input_path, fields, clear_all)
+        return jsonify({"task_id": task_id, "message": "Metadata update started"})
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
+
+
 @app.route("/split", methods=["POST"])
 def split_pdf():
     file, err = _require_uploaded_file("file")
@@ -2990,10 +3292,12 @@ def status():
             "windows_office_com": sys.platform == "win32",
             "zip_aes256": HAS_PYZIPPER,
             "routes_zip": True,
+            "routes_v5": True,
         },
         "compressor": "Adaptive Multi-Engine v4.0",
         "routes_zip": True,
-        "version": "4.1",
+        "routes_v5": True,
+        "version": "5.0",
     })
 
 
@@ -3022,7 +3326,7 @@ def serve_tools(filename):
 if __name__ == "__main__":
     print("=" * 56)
     print("[INFO] PDF Suite Pro - Backend Python Iniciado")
-    print("[INFO] VERSION 4.1 - Compressor Pro + ZIP Pastas & PDFs + AES-256 + LGPD")
+    print("[INFO] VERSION 5.0 - Auto-Tarja LGPD + Comparador Diff + Pipelines + ZIP Pro")
     print("[INFO] Interface & API: http://127.0.0.1:5001")
     print("=" * 56)
     app.run(host="127.0.0.1", port=5001, debug=False, threaded=True)

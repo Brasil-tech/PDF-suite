@@ -525,6 +525,7 @@
                 document.getElementById('inspectZipInput'),
                 files => loadInspectZip(files[0])
             );
+            PdfBridge.consumeIncomingFile(file => appendFilesWithPaths([{ file, relPath: file.name }]));
         });
 
         function clearManagedZipUrls() {

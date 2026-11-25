@@ -281,6 +281,7 @@
             );
             initSignCanvas();
             initStampDragAndResize();
+            PdfBridge.consumeIncomingFile(file => loadSignPdf(file));
         });
 
         async function loadSignPdf(file) {
@@ -615,7 +616,7 @@
                         formData.append('stamp_file', uploadedStampFile);
                     }
 
-                    const { data, downloadUrl } = await PdfBridge.runTask('/stamp', formData, {
+                    const { taskId, data, downloadUrl } = await PdfBridge.runTask('/stamp', formData, {
                         onProgress: (p, msg) => updateProgress('signTool', p, msg)
                     });
 
@@ -630,6 +631,7 @@
                     a.className = 'download-btn-banner';
                     a.textContent = `📥 Baixar ${data.filename || 'PDF Assinado'}`;
                     dlArea.appendChild(a);
+                    PdfBridge.renderHandoffBar(dlArea, taskId, data.filename || `assinado_${signPdfFile.name}`, 'sign.html');
 
                     showToast('Documento assinado/carimbado com sucesso!', 'success');
                     return;
